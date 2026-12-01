@@ -12,6 +12,7 @@
     
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="videos-data.js"></script>
     <!-- Pustaka Grafik Analitik -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -22,14 +23,14 @@
     <div id="login-overlay">
         <div class="login-box">
             <h2>LUVIA STUDIO ADMIN</h2>
-            <!-- TAMBAHKAN WADAH INI UNTUK IKON MATA -->
+            <input type="email" id="admin-email" placeholder="Email admin..." autocomplete="username" onkeydown="if(event.key === 'Enter') checkLogin()">
             <div style="position: relative;">
-                <input type="password" id="admin-password" placeholder="Kata Sandi..." onkeypress="if(event.key === 'Enter') checkLogin()" style="padding-right: 40px;">
+                <input type="password" id="admin-password" placeholder="Kata Sandi..." autocomplete="current-password" onkeydown="if(event.key === 'Enter') checkLogin()" style="padding-right: 40px;">
                 <span id="toggle-password" onclick="togglePasswordVisibility()" style="position: absolute; right: 12px; top: 12px; cursor: pointer; font-size: 18px;" title="Lihat Sandi">👁️</span>
             </div>
-            
-            <button onclick="checkLogin()">Masuk</button>
-            <p id="login-error" style="color:#ff4d4d; font-size:13px; display:none;">Sandi Salah!</p>
+
+            <button type="button" id="btn-login" onclick="checkLogin()">Masuk</button>
+            <p id="login-error" role="alert" style="color:#ff4d4d; font-size:13px; display:none;"></p>
         </div>
     </div>
 
@@ -42,6 +43,7 @@
     <button type="button" id="mode-btn-admin" onclick="pilihMode(true)">🛡️ Admin</button>
 </div>
     <a href="index.html" style="color: #bbb; text-decoration: none;">❮ Ke Website</a>
+    <button type="button" onclick="keluarAdmin()" style="background:#333; color:#fff; border:1px solid #555; border-radius:6px; padding:8px 14px; cursor:pointer;">Keluar</button>
 </div>
         </div>
 
@@ -615,8 +617,8 @@
         
     <!-- SCRIPT UTAMA -->
 <script>
-        const passwordAdmin = "luthfi"; 
         let waktuLoginAdmin = 0;
+        let uidAdmin = null;
     let modePengunjung = false;
 function tandaiAdmin() {
     if (!modePengunjung) { try { localStorage.setItem('luvia_admin_view', String(Date.now())); } catch (e) {} }
@@ -847,32 +849,90 @@ function togglePengunjung() {
             if (link) bukaTautanAdmin(link);
         }
 
-        function checkLogin(isAuto = false) {
-            const inputPass = document.getElementById('admin-password').value;
-            if (isAuto || inputPass === passwordAdmin) {
-                sessionStorage.setItem('admin_logged_in', 'true'); // Simpan sesi login
-                localStorage.setItem('luvia_no_track', '1');
-                segarkanTombolMode();
-                document.getElementById('login-overlay').style.display = 'none';
-                document.getElementById('admin-dashboard').style.display = 'block';
-                waktuLoginAdmin = Date.now();
-                segarkanTombolPush();
-                mulaiPantauPush();
-                setTimeout(prosesHashNotif, 1500);
-                setTimeout(muatPilihanDropdown, 1500); 
-                jalankanPantauanNotif();
-                muatLogNotifikasi(); // <--- TAMBAHKAN BARIS INI
-                muatDaftarHapus(); 
-                muatDaftarPostingan();
-                muatAnalitik();
-            } else { document.getElementById('login-error').style.display = 'block'; }
+        // ===== LOGIN ADMIN (Firebase Authentication) =====
+        // Akun dianggap admin hanya jika database berisi admins/<UID> = true.
+        // Pengaman data yang sebenarnya adalah Rules database dan pemeriksaan di server.
+        let dashboardTerbuka = false;
+
+        function pesanLogin(teks) {
+            const el = document.getElementById('login-error');
+            el.textContent = teks;
+            el.style.display = teks ? 'block' : 'none';
         }
 
-        // Cek otomatis saat halaman direfresh
-        document.addEventListener('DOMContentLoaded', () => {
-            if(sessionStorage.getItem('admin_logged_in') === 'true') {
-                checkLogin(true);
+        function tombolLogin(sibuk) {
+            const b = document.getElementById('btn-login');
+            b.disabled = sibuk;
+            b.textContent = sibuk ? 'Memeriksa...' : 'Masuk';
+        }
+
+        function checkLogin() {
+            const email = document.getElementById('admin-email').value.trim();
+            const sandi = document.getElementById('admin-password').value;
+            if (document.getElementById('btn-login').disabled) return;
+            if (!email || !sandi) { pesanLogin('Isi email dan kata sandi.'); return; }
+            pesanLogin('');
+            tombolLogin(true);
+            firebase.auth().signInWithEmailAndPassword(email, sandi).catch(err => {
+                tombolLogin(false);
+                const kode = (err && err.code) || '';
+                if (kode === 'auth/network-request-failed') pesanLogin('Koneksi bermasalah. Coba lagi.');
+                else if (kode === 'auth/too-many-requests') pesanLogin('Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.');
+                else if (kode === 'auth/operation-not-allowed') pesanLogin('Login Email/Password belum diaktifkan di Firebase Console.');
+                else pesanLogin('Email atau kata sandi salah.');
+            });
+        }
+
+        function bukaDashboard() {
+            if (dashboardTerbuka) return;
+            dashboardTerbuka = true;
+            localStorage.setItem('luvia_no_track', '1');
+            segarkanTombolMode();
+            document.getElementById('admin-password').value = '';
+            document.getElementById('login-overlay').style.display = 'none';
+            document.getElementById('admin-dashboard').style.display = 'block';
+            waktuLoginAdmin = Date.now();
+            segarkanTombolPush();
+            mulaiPantauPush();
+            setTimeout(prosesHashNotif, 1500);
+            setTimeout(muatPilihanDropdown, 1500);
+            jalankanPantauanNotif();
+            muatLogNotifikasi();
+            muatDaftarHapus();
+            muatDaftarPostingan();
+            muatAnalitik();
+        }
+
+        function keluarAdmin() {
+            firebase.auth().signOut()
+                .then(() => location.reload())
+                .catch(() => alert('Gagal keluar. Periksa koneksi lalu coba lagi.'));
+        }
+
+        function periksaSesi(user) {
+            // Sesi habis atau akun berganti saat dashboard terbuka: muat ulang agar terkunci lagi
+            if (dashboardTerbuka) {
+                if (!user || user.uid !== uidAdmin) location.reload();
+                return;
             }
+            // Pengunjung anonim (dari live chat) bukan admin
+            if (!user || user.isAnonymous) { tombolLogin(false); return; }
+            tombolLogin(true);
+            firebase.database().ref('admins/' + user.uid).once('value').then(snap => {
+                if (snap.val() !== true) throw new Error('bukan-admin');
+                uidAdmin = user.uid;
+                bukaDashboard();
+            }).catch(err => {
+                const bukanAdmin = err && (err.message === 'bukan-admin' || err.code === 'PERMISSION_DENIED');
+                firebase.auth().signOut().catch(() => {});
+                tombolLogin(false);
+                pesanLogin(bukanAdmin ? 'Akun ini tidak terdaftar sebagai admin.' : 'Gagal memeriksa akun admin. Coba lagi.');
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            sessionStorage.removeItem('admin_logged_in'); // bersihkan sisa sesi sistem lama
+            firebase.auth().onAuthStateChanged(periksaSesi);
         });
 
         function switchTab(tabId, btn) {
@@ -1858,10 +1918,17 @@ function mulaiUploadPost() {
     };
     xhr.onerror = function () { gagal('Koneksi terputus. Silakan ulangi.'); };
 
-    xhr.open('PUT', '/api/upload', true);
-    xhr.setRequestHeader('X-File-Name', filePostingan.name);
-    xhr.setRequestHeader('Content-Type', filePostingan.type);
-    xhr.send(filePostingan);
+    const berkas = filePostingan;
+    const user = firebase.auth().currentUser;
+    if (!user) { gagal('Sesi admin habis. Muat ulang halaman lalu login lagi.'); return; }
+    user.getIdToken().then(token => {
+        xhr.open('PUT', '/api/upload', true);
+        // encodeURIComponent: nama file berisi emoji / huruf non-Latin tidak boleh langsung jadi header
+        xhr.setRequestHeader('X-File-Name', encodeURIComponent(berkas.name));
+        xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+        xhr.setRequestHeader('Content-Type', berkas.type || 'application/octet-stream');
+        xhr.send(berkas);
+    }).catch(() => gagal('Gagal memverifikasi sesi admin. Periksa koneksi lalu ulangi.'));
 }
 
 // Simpan ke Firebase. "sumber" berisi field khusus mode (mediaType, videoUrl / embedUrl, kind, ratio)
