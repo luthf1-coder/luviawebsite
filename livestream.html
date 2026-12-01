@@ -139,8 +139,9 @@
     firebase.auth().onAuthStateChanged(u => {
         uid = u ? u.uid : null;
         document.querySelectorAll('.lc-msg').forEach(el => el.classList.toggle('lc-own', !!uid && el.dataset.uid === uid && (el.dataset.admin !== '1' || IS_ADMIN_BROWSER)));
+        // Login anonim hanya jika belum ada sesi, agar sesi login admin tidak tertimpa
+        if (!u) firebase.auth().signInAnonymously().catch(e => console.error('Login anonim gagal:', e));
     });
-    firebase.auth().signInAnonymously().catch(e => console.error('Login anonim gagal:', e));
 
     // ---------- TAMPILAN PESAN ----------
     function dekatBawah() { return chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight < 60; }
