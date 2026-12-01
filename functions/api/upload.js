@@ -1,5 +1,33 @@
+// Kunci web Firebase (memang bersifat publik, sama seperti di videos-data.js)
+const FIREBASE_WEB_KEY = 'AIzaSyDQfY4Q3ulm0NOZyzSdbzYb53SNCFCZrj0';
+
+// Memastikan pengirim adalah admin. ID token diperiksa langsung ke Firebase.
+async function periksaAdmin(request, env) {
+    if (!env.ADMIN_UID) return { status: 500, pesan: 'ADMIN_UID belum dipasang di setelan Cloudflare' };
+    const m = (request.headers.get('Authorization') || '').match(/^Bearer (.+)$/);
+    if (!m) return { status: 401, pesan: 'Login admin diperlukan' };
+    let r;
+    try {
+        r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + FIREBASE_WEB_KEY, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken: m[1] })
+        });
+    } catch (e) {
+        return { status: 502, pesan: 'Gagal menghubungi layanan login' };
+    }
+    if (!r.ok) return { status: 401, pesan: 'Sesi tidak sah. Silakan login lagi' };
+    const data = await r.json().catch(() => null);
+    const akun = data && data.users && data.users[0];
+    if (!akun || akun.localId !== env.ADMIN_UID || akun.disabled) return { status: 403, pesan: 'Akun ini bukan admin' };
+    return null;
+}
+
 export async function onRequestPut(context) {
     const { request, env } = context;
+
+    const ditolak = await periksaAdmin(request, env);
+    if (ditolak) return new Response(ditolak.pesan, { status: ditolak.status });
 
     // Ambil nama file dari header (dikirim oleh frontend admin.html)
     const fileName = request.headers.get('X-File-Name');
@@ -15,7 +43,9 @@ export async function onRequestPut(context) {
 
     // Bikin nama item unik untuk Internet Archive
     const uniqueBucket = "luvia-post-" + Date.now();
-    const safeName = fileName.replace(/[^a-zA-Z0-9.]/g, '_');
+    let namaAsli = fileName;
+    try { namaAsli = decodeURIComponent(fileName); } catch (e) {}
+    const safeName = namaAsli.replace(/[^a-zA-Z0-9.]/g, '_');
     const url = `https://s3.us.archive.org/${uniqueBucket}/${safeName}`;
 
     // Teruskan file dari Browser -> Cloudflare -> Internet Archive
