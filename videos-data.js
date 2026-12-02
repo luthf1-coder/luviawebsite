@@ -26,6 +26,8 @@ const IMG = {
     bannerProgram:   "Asset Foto/Thumbnimail  Banner YT.png",
     liveCard:        "Asset Foto/live stream.png",
     streamOffline:   "Asset Foto/stream offline.png",
+    radioCard:       "Asset Foto/radio live.png",
+    radioOffline:    "Asset Foto/radio offline.png",
     vodLive:         "Asset Foto/Thumbnimail_VOD_LIVE.png",
     sosialYoutube:   "Asset Foto/logo/2.png",
     sosialInstagram: "Asset Foto/logo/1.png",
@@ -330,7 +332,7 @@ const IKON = {
     jempol: 'ig-thumb',    jempolIsi: 'ig-thumb-fill',
     perisai: 'ig-shield',
     bintang: 'ig-star',   bintangIsi: 'ig-star-fill',
-    beranda: 'ig-home', tv: 'ig-tv', siaran: 'ig-live', bantuan: 'ig-help', info: 'ig-info', panah: 'ig-chevron-down',
+    beranda: 'ig-home', radio: 'ig-radio', tv: 'ig-tv', siaran: 'ig-live', bantuan: 'ig-help', info: 'ig-info', panah: 'ig-chevron-down',
     dilihat: 'eye', kembali: 'arrow-left', maju: 'arrow-right'
 };
 
@@ -352,7 +354,7 @@ const AVATAR = {
 
 function hashAvatar(s) {
     let h = 0;
-    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i))  0;
     return h;
 }
 function warnaAvatar(nama) { return AVATAR.warna[hashAvatar(String(nama || '')) % AVATAR.warna.length]; }
@@ -452,13 +454,14 @@ const webConfig = {
     //   rail  = true  -> ikut tampil di bilah ikon kiri (laptop/TV) dan bar bawah (HP)
     //   pendek= nama singkat untuk bar bawah HP
     menuSidebar: [
-        { nama: "Home",           pendek: "Home",    link: "index.html",               ikon: "beranda", rail: true },
-        { nama: "Videos",         pendek: "Videos",  link: "videos.html",              ikon: "video",   rail: true },
-      { nama: "Postingan",         pendek: "Postingan",  link: "posts.html",              ikon: "putar",   rail: true },
-        { nama: "Program TV",     pendek: "Program", link: "index.html#projects",      ikon: "tv",      rail: true },
-        { nama: "Live TV",        pendek: "Live",    link: "index.html#livestreaming", ikon: "siaran",  rail: true },
-        { nama: "Help Center",    pendek: "Bantuan", link: "support.html",             ikon: "bantuan", rail: true },
-        { nama: "About Us",       pendek: "Tentang", link: "about.html",               ikon: "info",    rail: false }
+        { nama: "Home",           pendek: "Home",        link: "index.html",               ikon: "beranda", rail: true },
+        { nama: "Videos",         pendek: "Videos",      link: "videos.html",              ikon: "video",   rail: true },
+        { nama: "Postingan",      pendek: "Postingan",   link: "posts.html",               ikon: "putar",   rail: true },
+        { nama: "Program TV",     pendek: "Program",     link: "index.html#projects",      ikon: "tv",      rail: true },
+        { nama: "Live TV",        pendek: "Live",        link: "index.html#livestreaming", ikon: "siaran",  rail: true },
+        { nama: "Radio",          pendek: "Radio",       link: "radio.html",               ikon: "radio",   rail: true },
+        { nama: "Help Center",    pendek: "Bantuan",     link: "support.html",             ikon: "bantuan", rail: true },
+        { nama: "About Us",       pendek: "Tentang",     link: "about.html",               ikon: "info",    rail: false }
     ],
 
     // TEKS TAUTAN DI BAWAH MENU (otomatis dipisah dengan  " · ").
@@ -800,6 +803,36 @@ async function updateKickBadgeStatus(badgeId) {
     }
 }
 
+// ---------- KARTU RADIO (thumbnail & status diatur dari halaman admin) ----------
+ let dataKartuRadio = null;
+ let kartuRadioDipantau = false;
+ function terapkanKartuRadio() {
+     if (!dataKartuRadio) return;
+     const live = dataKartuRadio.aktif === true && /^https:\/\//i.test(dataKartuRadio.streamUrl || '');
+     const atur = String(dataKartuRadio.kartuFoto || '').trim();
+     // Hanya https atau file di dalam website sendiri
+     const aman = /^https:\/\//i.test(atur) ? atur : (atur && !/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(atur) ? encodeURI(atur) : '');
+     const gambar = aman || encodeURI(IMG.radioCard);
+     document.querySelectorAll('.radio-card').forEach(kartu => {
+         const img = kartu.querySelector('img');
+         if (img && img.getAttribute('src') !== gambar) img.setAttribute('src', gambar);
+         const badge = kartu.querySelector('.radio-badge');
+         if (badge) {
+             badge.textContent = live ? '🔴 LIVE' : '⚪ OFFLINE';
+             badge.className = (live ? 'badge-live' : 'badge-offline') + ' radio-badge';
+         }
+     });
+ }
+ function pantauKartuRadio() {
+     if (!document.querySelector('.radio-card')) return;
+     terapkanKartuRadio();
+     if (kartuRadioDipantau || typeof firebase === 'undefined' || !firebase.database) return;
+     kartuRadioDipantau = true;
+     firebase.database().ref('radio_config').on('value',
+         snap => { dataKartuRadio = snap.val() || {}; terapkanKartuRadio(); },
+         err => console.error('Gagal membaca status radio:', err));
+ }
+
 // FUNGSI HELPER ACAK ARRAY (Baru)
 function shuffleArray(array) {
     let shuffled = [...array];
@@ -836,6 +869,19 @@ function renderSliderRecommendations(containerId, list = videoList) {
                 </p>
             </div>
         </a>
+        <a href="radio.html" class="slider-card featured-live radio-card">
+             <div class="thumb-box">
+                 <span class="badge-offline radio-badge">📻 RADIO</span>
+                 <img src="${encodeURI(IMG.radioCard)}" alt="Radio Live">
+             </div>
+             <div class="slider-details">
+                 <h3>LUVIA MUSIC STATION LIVE</h3>
+                 <p>
+                     <span class="card-genre-btn">RADIO</span><br>
+                     LIVE • STATION
+                 </p>
+             </div>
+         </a>
     `;
 
     if (sortedList.length === 0) {
@@ -867,6 +913,7 @@ function renderSliderRecommendations(containerId, list = videoList) {
         });
     }
     updateKickBadgeStatus('kick-home-badge');
+    pantauKartuRadio();
 }
 
 // Render Slider Tontonan Trending/Teratas (VIEWS TERBANYAK TANPA LIVE STREAM)
@@ -913,9 +960,11 @@ function renderGridRecommendations(containerId, list = videoList) {
     // Ambil maksimal 8 video dari hasil acakan array list
     const randomList = shuffleArray([...list]).slice(0, 8);
 
-    let html = '';
-
-    container.innerHTML = html;
+    // Kartu Live/Radio dipertahankan, hanya kartu video yang diganti
+    const kartuTetap = Array.from(container.querySelectorAll(':scope > .featured-live-card'));
+    container.innerHTML = '';
+    kartuTetap.forEach(k => container.appendChild(k));
+    pantauKartuRadio();
 
     randomList.forEach(vid => {
         const card = document.createElement('a');
