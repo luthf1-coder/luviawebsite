@@ -354,7 +354,7 @@ const AVATAR = {
 
 function hashAvatar(s) {
     let h = 0;
-    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i))  0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return h;
 }
 function warnaAvatar(nama) { return AVATAR.warna[hashAvatar(String(nama || '')) % AVATAR.warna.length]; }
