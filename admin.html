@@ -30,7 +30,7 @@
             </div>
 
             <button type="button" id="btn-login" onclick="checkLogin()">Masuk</button>
-            <p id="login-error" role="alert" style="color:#ff4d4d; font-size:13px; display:none;"></p>
+            <p id="login-error" role="alert" style="color:#ff4d4d; font-size:13px; display:none; overflow-wrap:anywhere;"></p>
         </div>
     </div>
 
@@ -54,6 +54,7 @@
             <button class="tab-btn" onclick="switchTab('tab-buat-program', this)">📺 Program TV</button>
             <button class="tab-btn" onclick="switchTab('tab-postingan', this)">📸 Tambah Postingan</button>
             <button class="tab-btn" onclick="switchTab('tab-offline', this); muatOfflineVideo();">📡 Livestream Offline</button>
+            <button class="tab-btn" onclick="switchTab('tab-radio', this); muatRadioAdmin();">📻 Station</button>
             <button class="tab-btn" onclick="switchTab('tab-platform-live', this); muatPlatformLive();">📡 Bot Backup Live</button>
             <button class="tab-btn" onclick="switchTab('tab-popup', this); muatDaftarPopup();">📢 Pop-up</button>
             <button class="tab-btn" onclick="switchTab('tab-rating', this); muatRating();">⭐ Rating & Ulasan</button>
@@ -282,6 +283,78 @@
 </div>
 <button class="btn-submit-comment" onclick="buatKartuRumble()">Buat Kartu Video</button>
 </div>
+
+         <!-- RADIO LIVE -->
+ <div id="tab-radio" class="panel">
+     <h3 style="margin-top:0;">📻 Tampilan Radio Live</h3>
+     <div style="background:#222; padding:12px; border-left:4px solid #ff914d; border-radius:6px; font-size:12px; margin-bottom:15px; line-height:1.6;">
+         ℹ️ Tab ini mengatur <b>tampilan</b> halaman <a href="radio.html" target="_blank" style="color:#ff914d;">radio.html</a>. Suara berasal dari server radio. Selama server belum dibuat, biarkan status <b>Nonaktif</b>. Pengaturan lagu dan daftar putar musik menyusul bersama server. Daftar putar jeda ada di bagian bawah tab ini.
+     </div>
+     <div class="admin-form-group"><label>Status siaran</label>
+         <select id="rad-aktif"><option value="0">⚪ Nonaktif (tampilkan thumbnail offline)</option><option value="1">🔴 Aktif (LIVE)</option></select></div>
+     <div class="admin-form-group"><label>Alamat suara dari server radio (wajib diawali https://)</label><input type="url" id="rad-stream" placeholder="https://namaradio.duckdns.org/radio.mp3"></div>
+     <div class="admin-form-group"><label>Judul siaran</label><input type="text" id="rad-judul" maxlength="100" placeholder="RADIO LIVE LUVIA STUDIO TV"></div>
+     <div class="admin-form-group"><label>Deskripsi</label><textarea id="rad-desk" maxlength="1000" placeholder="Tulis deskripsi siaran..."></textarea></div>
+ 
+     <div class="admin-form-group"><label>Visual saat LIVE</label>
+         <select id="rad-tipe" onchange="pratinjauRadio()"><option value="foto">🖼️ Foto</option><option value="video">🎬 Video berulang (tanpa suara)</option></select></div>
+     <div id="rad-wadah-foto">
+     <div class="admin-form-group">
+         <label>Foto saat LIVE</label>
+         <input type="text" id="rad-foto" placeholder="Kosong = gambar bawaan. Bisa pilih file di bawah atau tempel link https" oninput="pratinjauRadio()">
+         <input type="file" accept="image/jpeg,image/png,image/webp" onchange="unggahFotoRadio(this, 'rad-foto')">
+         <img id="rad-foto-pratinjau" alt="Pratinjau" style="display:none; width:100%; max-width:320px; aspect-ratio:16/9; object-fit:cover; border-radius:8px;">
+     </div>
+     </div>
+     <div id="rad-wadah-video">
+         <div class="admin-form-group"><label>Pilih video yang sudah diupload</label>
+             <select id="rad-pilih-video" onchange="pilihVideoRadio(this.value)"><option value="">-- pilih video --</option></select>
+             <input type="text" id="rad-video" placeholder="Atau tempel link https video .mp4 / .webm">
+             <p style="font-size:12px; color:#999; margin:6px 0 0;">Video baru diupload lewat tab "📡 Livestream Offline". Mengupload di sana tidak mengubah tampilan livestream selama videonya tidak kamu pilih.</p></div>
+     </div>
+     <div class="admin-form-group">
+         <label>Thumbnail saat radio OFFLINE</label>
+         <input type="text" id="rad-offline" placeholder="Kosong = gambar offline radio bawaan" oninput="pratinjauRadio()">
+         <input type="file" accept="image/jpeg,image/png,image/webp" onchange="unggahFotoRadio(this, 'rad-offline')">
+         <img id="rad-offline-pratinjau" alt="Pratinjau" style="display:none; width:100%; max-width:320px; aspect-ratio:16/9; object-fit:cover; border-radius:8px;">
+     </div>
+     <div class="admin-form-group">
+         <label>Thumbnail kartu video radio (juga jadi gambar di notifikasi HP)</label>
+         <input type="text" id="rad-kartu" placeholder="Kosong = gambar kartu radio bawaan" oninput="pratinjauRadio()">
+         <input type="file" accept="image/jpeg,image/png,image/webp" onchange="unggahFotoRadio(this, 'rad-kartu')">
+         <img id="rad-kartu-pratinjau" alt="Pratinjau" style="display:none; width:100%; max-width:320px; aspect-ratio:16/9; object-fit:cover; border-radius:8px;">
+     </div>
+     <div id="rad-pesan" role="status" style="font-size:13px; margin:14px 0 12px;"></div>
+     <button type="button" class="btn-submit-comment" id="rad-simpan" onclick="simpanRadio()" disabled>💾 Simpan Pengaturan Radio</button>
+ 
+     <!-- DAFTAR PUTAR KHUSUS JEDA -->
+     <h3 style="margin:34px 0 10px; border-top:1px solid #333; padding-top:20px;">🔔 Daftar Putar Jeda (antar lagu)</h3>
+     <div style="background:#222; padding:12px; border-left:4px solid #ff914d; border-radius:6px; font-size:12px; margin-bottom:15px; line-height:1.6;">
+         ℹ️ Terpisah dari daftar putar musik. Berlaku untuk lagu dari <b>upload admin</b> maupun <b>sumber internet</b>. Perubahan di bagian ini <b>langsung tersimpan</b>. Suaranya baru terdengar di siaran setelah server radio dibuat.
+     </div>
+     <div class="admin-form-group"><label>Jeda antar lagu</label>
+         <select id="jeda-aktif" onchange="simpanSetelanJeda()" disabled><option value="0">⏸️ Tidak aktif (lagu langsung bersambung)</option><option value="1">✅ Aktif</option></select></div>
+     <div class="admin-form-group"><label>Mode jeda (jika audio jeda 2 atau lebih)</label>
+         <select id="jeda-mode" onchange="simpanSetelanJeda()" disabled>
+             <option value="bergantian">🔁 Bergantian: 1 audio jeda setelah setiap lagu</option>
+             <option value="semua">📚 Semua berurutan: seluruh audio jeda setelah setiap lagu</option>
+         </select></div>
+     <div style="background:#1b1b1b; border:1px solid #333; border-radius:8px; padding:12px; margin-bottom:15px;">
+         <div style="font-size:12px; color:#ff914d; font-weight:bold; margin-bottom:6px;">Contoh urutan siaran</div>
+         <div id="jeda-urutan" style="font-size:13px; line-height:1.9; overflow-wrap:anywhere;">Memuat...</div>
+     </div>
+ 
+     <h4 style="margin:18px 0 10px;">➕ Tambah audio jeda</h4>
+     <div class="admin-form-group"><label>Nama audio</label><input type="text" id="jeda-nama" maxlength="80" placeholder="Contoh: Bumper Radio Luvia"></div>
+     <div class="admin-form-group"><label>Cara 1: upload dari perangkat (.mp3 / .m4a / .ogg / .wav, maks 15 MB)</label>
+         <input type="file" id="jeda-file" accept=".mp3,.m4a,.ogg,.wav,audio/mpeg,audio/mp4,audio/ogg,audio/wav" onchange="unggahAudioJeda(this)" disabled>
+         <p style="font-size:12px; color:#999; margin:6px 0 0;">File disimpan di Internet Archive dan bisa diakses publik.</p></div>
+     <div class="admin-form-group"><label>Cara 2: link audio dari internet (https://)</label>
+         <input type="url" id="jeda-link" placeholder="https://.../audio.mp3">
+         <button type="button" class="btn-edit" id="jeda-tambah-link" onclick="tambahLinkJeda()" disabled>➕ Tambah dari link</button></div>
+     <div id="jeda-pesan" role="status" style="font-size:13px; margin:10px 0 12px;"></div>
+     <div id="jeda-list"></div>
+ </div>
         
         <!-- 6. LIVESTREAM OFFLINE -->
 <div id="tab-offline" class="panel">
@@ -336,7 +409,7 @@
     <datalist id="dl-tujuan">
         <option value="aksi:rating" label="Buka pop-up Beri Rating">
         <option value="index.html"><option value="videos.html"><option value="posts.html">
-        <option value="livestream.html"><option value="support.html"><option value="about.html">
+        <option value="livestream.html"><option value="radio.html"><option value="support.html"><option value="about.html">
         <option value="https://">
     </datalist>
 
@@ -642,7 +715,7 @@ function togglePengunjung() {
         if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
 
         // ====== NOTIFIKASI PUSH (hanya 1 perangkat aktif) ======
-        const TAUTAN_WEB_AMAN = /^(watch|post|livestream|support|videos|posts|program|index)\.html([?#][^\s"'<>]*)?$/;
+        const TAUTAN_WEB_AMAN = /^(watch|post|livestream|radio|support|videos|posts|program|index)\.html([?#][^\s"'<>]*)?$/;
         const KATEGORI_NOTIF = ['support', 'panggil', 'rating', 'komentar'];
         let pushPantauJalan = false;
 
@@ -905,7 +978,7 @@ function togglePengunjung() {
 
         function keluarAdmin() {
             firebase.auth().signOut()
-                .then(() => location.reload())
+                .then(() => { setModeAdmin(false); location.reload(); })
                 .catch(() => alert('Gagal keluar. Periksa koneksi lalu coba lagi.'));
         }
 
@@ -918,15 +991,26 @@ function togglePengunjung() {
             // Pengunjung anonim (dari live chat) bukan admin
             if (!user || user.isAnonymous) { tombolLogin(false); return; }
             tombolLogin(true);
-            firebase.database().ref('admins/' + user.uid).once('value').then(snap => {
-                if (snap.val() !== true) throw new Error('bukan-admin');
-                uidAdmin = user.uid;
-                bukaDashboard();
-            }).catch(err => {
-                const bukanAdmin = err && (err.message === 'bukan-admin' || err.code === 'PERMISSION_DENIED');
+            const tolak = teks => {
                 firebase.auth().signOut().catch(() => {});
                 tombolLogin(false);
-                pesanLogin(bukanAdmin ? 'Akun ini tidak terdaftar sebagai admin.' : 'Gagal memeriksa akun admin. Coba lagi.');
+                pesanLogin(teks);
+            };
+            firebase.database().ref('admins/' + user.uid).once('value').then(snap => {
+                const nilai = snap.val();
+                if (nilai === true) {
+                    uidAdmin = user.uid;
+                    bukaDashboard();
+                } else if (nilai === null) {
+                    tolak('Akun ini tidak terdaftar sebagai admin. Di Realtime Database belum ada admins/' + user.uid + ' bernilai true.');
+                } else {
+                    tolak('Data admins/' + user.uid + ' sudah ada, tetapi nilainya bukan boolean true (jenisnya: ' + typeof nilai + ').');
+                }
+            }).catch(err => {
+                const ditolakRules = /permission[_ ]denied/i.test(String(err && (err.code || err.message)));
+                tolak(ditolakRules
+                    ? 'Rules database menolak membaca admins/' + user.uid + '. Periksa Rules Realtime Database.'
+                    : 'Gagal memeriksa akun admin. Periksa koneksi lalu coba lagi.');
             });
         }
 
@@ -2845,6 +2929,313 @@ renderAnalitik = function () { anRenderLama(); renderAnalitikWebsite(); };
 let offSettings = { mode: 'thumbnail', videoUrl: '', videoName: '', muted: true };
 let offVideos = {};
 let offSiap = false;
+
+ // ===== RADIO LIVE (tampilan) =====
+ let radSiap = false;
+ let radData = {};
+ let radUnggah = 0;
+ 
+ function radEl(id) { return document.getElementById(id); }
+ function radPesan(teks, warna) { const e = radEl('rad-pesan'); e.textContent = teks; e.style.color = warna || '#bbb'; }
+ 
+ // Hanya https, IMG:kunci, atau file di dalam website sendiri
+ function radAlamat(s) {
+     s = String(s || '').trim();
+     if (!s) return '';
+     if (s.indexOf('IMG:') === 0) return IMG[s.slice(4)] ? encodeURI(IMG[s.slice(4)]) : null;
+     if (/^https:\/\/[^\s"'<>]+$/i.test(s)) return s;
+     if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(s) || /["'<>]/.test(s)) return null;
+     return /%[0-9a-f]{2}/i.test(s) ? s : encodeURI(s);
+ }
+ 
+ function pratinjauRadio() {
+     const video = radEl('rad-tipe').value === 'video';
+     radEl('rad-wadah-foto').style.display = video ? 'none' : 'block';
+     radEl('rad-wadah-video').style.display = video ? 'block' : 'none';
+     const bawaan = { 'rad-foto': IMG.radioCard, 'rad-offline': IMG.radioOffline, 'rad-kartu': IMG.radioCard };
+     Object.keys(bawaan).forEach(id => {
+         const img = radEl(id + '-pratinjau');
+         const url = radAlamat(radEl(id).value) || encodeURI(bawaan[id]);
+         if (img.getAttribute('src') !== url) img.setAttribute('src', url);
+         img.style.display = 'block';
+     });
+ }
+ 
+ function pilihVideoRadio(v) { if (v) radEl('rad-video').value = v; }
+ 
+ function isiFormRadio() {
+     const d = radData;
+     radEl('rad-aktif').value = d.aktif === true ? '1' : '0';
+     radEl('rad-stream').value = d.streamUrl || '';
+     radEl('rad-judul').value = d.judul || '';
+     radEl('rad-desk').value = d.deskripsi || '';
+     radEl('rad-tipe').value = d.visualTipe === 'video' ? 'video' : 'foto';
+     radEl('rad-foto').value = d.visualFoto || '';
+     radEl('rad-video').value = d.visualVideo || '';
+     radEl('rad-offline').value = d.offlineFoto || '';
+     radEl('rad-kartu').value = d.kartuFoto || '';
+     pratinjauRadio();
+ }
+ 
+ function muatRadioAdmin() {
+     muatJedaAdmin();
+     if (radSiap) return;
+     radSiap = true;
+     radPesan('Memuat pengaturan...');
+     firebase.database().ref('radio_config').once('value').then(snap => {
+         radData = snap.val() || {};
+         isiFormRadio();
+         radEl('rad-simpan').disabled = false;
+         radPesan('');
+     }).catch(err => {
+         radSiap = false;   // boleh dicoba lagi dengan menekan tab Radio
+         radPesan('Gagal memuat pengaturan: ' + err.message, '#ff6b6b');
+     });
+     firebase.database().ref('offline_videos').on('value', snap => {
+         const sel = radEl('rad-pilih-video');
+         sel.length = 1;
+         const semua = snap.val() || {};
+         Object.keys(semua).sort().reverse().forEach(id => {
+             const v = semua[id];
+             if (v && v.path) sel.add(new Option(v.name || v.path, v.path));
+         });
+     });
+ }
+ 
+ function unggahFotoRadio(input, idTujuan) {
+     const berkas = input.files && input.files[0];
+     if (!berkas) return;
+     const batal = teks => { input.value = ''; radPesan(teks, '#ff6b6b'); };
+     if (!/^image\/(jpeg|png|webp)$/.test(berkas.type)) return batal('Pilih foto .jpg, .png, atau .webp.');
+     if (berkas.size > 5 * 1024 * 1024) return batal('Ukuran foto maksimal 5 MB.');
+     const user = firebase.auth().currentUser;
+     if (!user) return batal('Sesi admin habis. Muat ulang halaman lalu login lagi.');
+ 
+     radUnggah++;
+     radEl('rad-simpan').disabled = true;
+     radPesan('Mengupload foto, tunggu sebentar...');
+     user.getIdToken().then(token => fetch('/api/upload', {
+         method: 'PUT',
+         headers: { 'X-File-Name': encodeURIComponent(berkas.name), 'Authorization': 'Bearer ' + token, 'Content-Type': berkas.type },
+         body: berkas
+     })).then(async r => {
+         const teks = await r.text();
+         if (!r.ok) throw new Error(teks || ('kode ' + r.status));
+         const url = JSON.parse(teks).url;
+         if (!url) throw new Error('Respons server tidak dikenali');
+         radEl(idTujuan).value = url;
+         pratinjauRadio();
+         radPesan('✅ Foto terupload. Tekan Simpan agar dipakai. (Gambar dari Internet Archive kadang baru tampil beberapa menit kemudian.)', '#53fc18');
+     }).catch(err => radPesan('Upload gagal: ' + err.message, '#ff6b6b'))
+       .finally(() => {
+           input.value = '';
+           radUnggah--;
+           if (!radUnggah) radEl('rad-simpan').disabled = false;
+       });
+ }
+ 
+ function simpanRadio() {
+     const aktif = radEl('rad-aktif').value === '1';
+     const data = {
+         aktif: aktif,
+         streamUrl: radEl('rad-stream').value.trim(),
+         judul: radEl('rad-judul').value.trim(),
+         deskripsi: radEl('rad-desk').value.trim(),
+         visualTipe: radEl('rad-tipe').value,
+         visualFoto: radEl('rad-foto').value.trim(),
+         visualVideo: radEl('rad-video').value.trim(),
+         offlineFoto: radEl('rad-offline').value.trim(),
+         kartuFoto: radEl('rad-kartu').value.trim()
+     };
+     const https = /^https:\/\/[^\s"'<>]+$/i;
+     if (data.streamUrl && !https.test(data.streamUrl)) return radPesan('Alamat suara harus diawali https:// dan tanpa spasi.', '#ff6b6b');
+     if (aktif && !data.streamUrl) return radPesan('Isi alamat suara dulu sebelum mengaktifkan siaran.', '#ff6b6b');
+     for (const k of ['visualFoto', 'visualVideo', 'offlineFoto', 'kartuFoto']) {
+         if (radAlamat(data[k]) === null) return radPesan('Ada link gambar/video yang tidak sah. Pakai link https://', '#ff6b6b');
+     }
+     if (data.visualTipe === 'video' && !data.visualVideo) return radPesan('Pilih atau tempel videonya dulu.', '#ff6b6b');
+     // kartuFoto dipakai di halaman lain, jadi IMG:kunci diubah menjadi alamat file
+     if (data.kartuFoto.indexOf('IMG:') === 0) data.kartuFoto = IMG[data.kartuFoto.slice(4)];
+     // Waktu mulai sesi (batas awal live chat) hanya dicatat saat berubah dari Nonaktif ke Aktif
+     if (aktif && (radData.aktif !== true || !radData.mulai)) data.mulai = firebase.database.ServerValue.TIMESTAMP;
+ 
+     const tombol = radEl('rad-simpan');
+     tombol.disabled = true;
+     radPesan('Menyimpan...');
+     const ref = firebase.database().ref('radio_config');
+     ref.update(data)
+         .then(() => ref.once('value'))
+         .then(snap => {
+             radData = snap.val() || {};
+             isiFormRadio();
+             radPesan('✅ Pengaturan radio tersimpan.', '#53fc18');
+         })
+         .catch(err => radPesan('Gagal menyimpan: ' + err.message, '#ff6b6b'))
+         .finally(() => { tombol.disabled = radUnggah > 0; });
+ }
+ 
+ // ===== DAFTAR PUTAR JEDA =====
+ // Data: radio_jeda = { aktif, mode: 'bergantian'|'semua', daftar: { id: {nama, url, urutan, pakai} } }
+ // Aturan urutan (dipakai juga oleh server radio): hanya audio dengan pakai = true, diurutkan menurut "urutan".
+ let jedaSiap = false;
+ let jedaData = {};
+ 
+ function jedaRef(sub) { return firebase.database().ref('radio_jeda' + (sub ? '/' + sub : '')); }
+ function jedaPesan(teks, warna) { const e = radEl('jeda-pesan'); e.textContent = teks; e.style.color = warna || '#bbb'; }
+ function jedaGagal(err) { jedaPesan('Gagal menyimpan: ' + err.message, '#ff6b6b'); gambarJeda(); }
+ 
+ function daftarJeda() {
+     const d = jedaData.daftar || {};
+     return Object.keys(d).map(id => Object.assign({ id: id }, d[id]))
+         .sort((x, y) => (x.urutan || 0) - (y.urutan || 0) || x.id.localeCompare(y.id));
+ }
+ 
+ function contohUrutanJeda(aktif, mode, nama, jumlahLagu) {
+     const hasil = [];
+     for (let i = 0; i < jumlahLagu; i++) {
+         hasil.push('🎵 Lagu ' + (i + 1));
+         if (!aktif || !nama.length) continue;
+         if (mode === 'semua') nama.forEach(n => hasil.push('🔔 ' + n));
+         else hasil.push('🔔 ' + nama[i % nama.length]);
+     }
+     return hasil;
+ }
+ 
+ function muatJedaAdmin() {
+     if (jedaSiap) return;
+     jedaSiap = true;
+     jedaRef().on('value', snap => {
+         jedaData = snap.val() || {};
+         ['jeda-aktif', 'jeda-mode', 'jeda-file', 'jeda-tambah-link'].forEach(id => radEl(id).disabled = false);
+         gambarJeda();
+     }, err => {
+         jedaSiap = false;
+         radEl('jeda-urutan').textContent = '-';
+         jedaPesan('Gagal memuat daftar jeda: ' + err.message, '#ff6b6b');
+     });
+ }
+ 
+ function tombolJeda(teks, label, kelas, aksi, mati) {
+     const b = document.createElement('button');
+     b.type = 'button'; b.className = kelas; b.textContent = teks;
+     b.title = label; b.setAttribute('aria-label', label);
+     b.disabled = !!mati; if (mati) b.style.opacity = '.35';
+     b.onclick = aksi;
+     return b;
+ }
+ 
+ function gambarJeda() {
+     radEl('jeda-aktif').value = jedaData.aktif === true ? '1' : '0';
+     radEl('jeda-mode').value = jedaData.mode === 'semua' ? 'semua' : 'bergantian';
+     const semua = daftarJeda();
+     const dipakai = semua.filter(x => x.pakai !== false).map(x => x.nama || 'Tanpa nama');
+     const jumlah = Math.min(Math.max(dipakai.length + 1, 3), 5);
+     let teks = contohUrutanJeda(jedaData.aktif === true, jedaData.mode, dipakai, jumlah).join('  →  ') + '  → ...';
+     if (jedaData.aktif === true && !dipakai.length) teks += '  (belum ada audio jeda yang dipakai, jadi lagu langsung bersambung)';
+     radEl('jeda-urutan').textContent = teks;
+ 
+     const wadah = radEl('jeda-list');
+     wadah.textContent = '';
+     if (!semua.length) {
+         const p = document.createElement('p');
+         p.style.cssText = 'color:#bbb; font-size:13px;'; p.textContent = 'Belum ada audio jeda.';
+         wadah.appendChild(p);
+         return;
+     }
+     semua.forEach((item, i) => {
+         const kartu = document.createElement('div');
+         kartu.className = 'list-item jeda-item';
+         kartu.style.cssText = 'flex-direction:column; align-items:stretch; gap:10px;';
+ 
+         const judul = document.createElement('div');
+         judul.style.cssText = 'font-size:13px; font-weight:bold; overflow-wrap:anywhere;';
+         judul.textContent = (i + 1) + '. ' + (item.nama || 'Tanpa nama') + (item.pakai === false ? ' (tidak dipakai)' : '');
+ 
+         const audio = document.createElement('audio');
+         audio.controls = true; audio.preload = 'none'; audio.style.width = '100%';
+         if (/^https:\/\//i.test(item.url || '')) audio.src = item.url;
+ 
+         const baris = document.createElement('div');
+         baris.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap;';
+         baris.append(
+             tombolJeda('⬆️', 'Naikkan urutan', 'btn-edit', () => geserJeda(i, -1), i === 0),
+             tombolJeda('⬇️', 'Turunkan urutan', 'btn-edit', () => geserJeda(i, 1), i === semua.length - 1),
+             tombolJeda(item.pakai === false ? '✅ Pakai' : '⏸️ Jangan pakai', 'Pakai atau tidak tanpa menghapus', 'btn-edit',
+                 () => jedaRef('daftar/' + item.id).update({ pakai: item.pakai === false }).catch(jedaGagal)),
+             tombolJeda('🗑️ Hapus', 'Hapus dari daftar jeda', 'btn-delete', () => hapusJeda(item))
+         );
+         kartu.append(judul, audio, baris);
+         wadah.appendChild(kartu);
+     });
+ }
+ 
+ function simpanSetelanJeda() {
+     jedaRef().update({ aktif: radEl('jeda-aktif').value === '1', mode: radEl('jeda-mode').value })
+         .then(() => jedaPesan('✅ Setelan jeda tersimpan.', '#53fc18')).catch(jedaGagal);
+ }
+ 
+ function geserJeda(i, arah) {
+     const semua = daftarJeda();
+     const j = i + arah;
+     if (j < 0 || j >= semua.length) return;
+     const sementara = semua[i]; semua[i] = semua[j]; semua[j] = sementara;
+     const ubah = {};
+     semua.forEach((x, n) => { ubah['daftar/' + x.id + '/urutan'] = n + 1; });
+     jedaRef().update(ubah).catch(jedaGagal);
+ }
+ 
+ async function hapusJeda(item) {
+     const ok = await tampilKonfirmasi('Hapus "' + (item.nama || 'audio ini') + '" dari daftar jeda? File di tempat penyimpanannya tidak ikut terhapus.',
+         { judul: 'Hapus audio jeda', ya: 'Hapus', bahaya: true });
+     if (ok) jedaRef('daftar/' + item.id).remove().then(() => jedaPesan('Audio jeda dihapus dari daftar.')).catch(jedaGagal);
+ }
+ 
+ function tambahJeda(nama, url) {
+     const urutan = daftarJeda().reduce((m, x) => Math.max(m, x.urutan || 0), 0) + 1;
+     const id = 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+     return jedaRef('daftar/' + id).set({ nama: nama.slice(0, 80), url: url, urutan: urutan, pakai: true }).then(() => {
+         radEl('jeda-nama').value = '';
+         radEl('jeda-link').value = '';
+         jedaPesan('✅ Audio jeda ditambahkan. Coba putar di daftar bawah.', '#53fc18');
+     });
+ }
+ 
+ function tambahLinkJeda() {
+     const url = radEl('jeda-link').value.trim();
+     if (!/^https:\/\/[^\s"'<>]+$/i.test(url)) return jedaPesan('Link harus diawali https:// dan tanpa spasi.', '#ff6b6b');
+     let nama = radEl('jeda-nama').value.trim();
+     if (!nama) return jedaPesan('Isi nama audio dulu.', '#ff6b6b');
+     const tombol = radEl('jeda-tambah-link');
+     tombol.disabled = true;
+     tambahJeda(nama, url).catch(jedaGagal).finally(() => { tombol.disabled = false; });
+ }
+ 
+ function unggahAudioJeda(input) {
+     const berkas = input.files && input.files[0];
+     if (!berkas) return;
+     const batal = teks => { input.value = ''; jedaPesan(teks, '#ff6b6b'); };
+     if (!/\.(mp3|m4a|ogg|wav)$/i.test(berkas.name)) return batal('Pilih file .mp3, .m4a, .ogg, atau .wav');
+     if (berkas.size > 15 * 1024 * 1024) return batal('Ukuran audio maksimal 15 MB.');
+     const user = firebase.auth().currentUser;
+     if (!user) return batal('Sesi admin habis. Muat ulang halaman lalu login lagi.');
+     const nama = radEl('jeda-nama').value.trim() || berkas.name.replace(/\.[^.]+$/, '');
+ 
+     input.disabled = true;
+     jedaPesan('Mengupload audio, tunggu sebentar...');
+     user.getIdToken().then(token => fetch('/api/upload', {
+         method: 'PUT',
+         headers: { 'X-File-Name': encodeURIComponent(berkas.name), 'Authorization': 'Bearer ' + token, 'Content-Type': berkas.type || 'application/octet-stream' },
+         body: berkas
+     })).then(async r => {
+         const teks = await r.text();
+         if (!r.ok) throw new Error(teks || ('kode ' + r.status));
+         const url = JSON.parse(teks).url;
+         if (!url) throw new Error('Respons server tidak dikenali');
+         await tambahJeda(nama, url);
+         jedaPesan('✅ Audio jeda terupload. Internet Archive kadang butuh beberapa menit sebelum audionya bisa diputar.', '#53fc18');
+     }).catch(err => jedaPesan('Upload gagal: ' + err.message, '#ff6b6b'))
+       .finally(() => { input.value = ''; input.disabled = false; });
+ }
 
 function muatOfflineVideo() {
     const kunci = sessionStorage.getItem('luvia_upload_key');
