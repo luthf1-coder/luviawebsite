@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0910">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RADIO LIVE - LUVIA STUDIO OFFICIAL TV</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" type="image/png" data-img="logoBulat">
+
+    <!-- SDK Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+</head>
+<body class="page-radio">
+
+    <nav id="navbar-container"></nav>
+    <div id="sidebar-container"></div>
+
+    <main class="wp-page">
+        <div class="wp-main">
+            <section class="wp-player-card">
+                <div class="rd-stage" id="rd-stage">
+                    <img id="rd-foto" class="rd-visual" alt="" hidden>
+                    <video id="rd-video" class="rd-visual" muted loop playsinline preload="auto" disablepictureinpicture hidden></video>
+                    <img id="rd-offline" class="rd-visual" alt="Siaran radio sedang tidak aktif" hidden>
+                    <span id="rd-badge" class="rd-badge off">MEMERIKSA...</span>
+                </div>
+                <div class="rd-controls">
+                    <button type="button" id="rd-play" class="rd-play" disabled aria-label="Putar siaran">▶</button>
+                    <span id="rd-ket" class="rd-ket" aria-live="polite">Memeriksa status siaran...</span>
+                    <label id="rd-vol-wrap" class="rd-vol">🔊 <input type="range" id="rd-vol" min="0" max="100" value="80" aria-label="Volume"></label>
+                    <button type="button" id="rd-latar" class="wp-btn" disabled>🎧 Putar di latar belakang</button>
+                </div>
+            </section>
+            <audio id="rd-audio" preload="none"></audio>
+
+            <h1 id="rd-judul" class="wp-title">RADIO LIVE LUVIA STUDIO TV</h1>
+            <div class="wp-meta"><span class="wp-chip wp-chip-views" id="rd-status">Memuat status siaran...</span></div>
+
+            <div class="rd-now" id="rd-now" hidden>
+                <img id="rd-now-cover" alt="" hidden>
+                <div class="rd-now-teks">
+                    <small>SEDANG DIPUTAR</small>
+                    <strong id="rd-now-judul"></strong>
+                    <span id="rd-now-artis"></span>
+                    <a id="rd-now-sumber" target="_blank" rel="noopener" hidden></a>
+                </div>
+            </div>
+
+            <div class="wp-desc"><p id="rd-desk">Radio nonstop LUVIA STUDIO TV. Tekan putar untuk mendengarkan siaran yang sedang berlangsung.</p></div>
+
+            <section class="rd-riwayat">
+                <h2>Riwayat Lagu</h2>
+                <ol id="rd-riwayat-list"></ol>
+                <p id="rd-riwayat-kosong" class="wp-empty">Belum ada riwayat lagu.</p>
+            </section>
+
+            <!-- MULAI: AREA LIVE CHAT -->
+            <div id="live-chat-section" class="lc-box" style="display:none;">
+                <div class="lc-head">
+                    <span class="lc-title">Live chat</span>
+                    <span id="lc-status" class="lc-status on">LIVE</span>
+                </div>
+                <div class="lc-body">
+                    <div id="live-chat-list" class="lc-list"></div>
+                    <button type="button" id="lc-newmsg" class="lc-newmsg">Pesan baru ↓</button>
+                </div>
+                <form id="live-chat-form" class="lc-form" autocomplete="off">
+                    <div id="lc-editbar" class="lc-editbar" style="display:none;">
+                        <span>Mengedit pesanmu</span>
+                        <button type="button" id="lc-edit-batal">batal</button>
+                    </div>
+                    <div id="lc-nama"></div>
+                    <div id="lc-admin-wrap" class="ta-row"></div>
+                    <div class="lc-input-row">
+                        <input type="text" id="chat-text" placeholder="Ngobrol di sini..." maxlength="200">
+                        <button type="submit" class="lc-send" aria-label="Kirim"><span data-ikon="kirim"></span></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <aside class="wp-side">
+            <h2 class="wp-side-title">Video Rekomendasi</h2>
+            <div class="video-grid" id="watch-recommendations-grid">
+                <a href="livestream.html" class="video-card featured-live-card">
+                    <div class="thumb-box">
+                        <span id="kick-watch-badge" class="badge-live">🔴 CHECKING...</span>
+                        <img data-img="liveCard" alt="Live Streaming">
+                    </div>
+                    <div class="video-details">
+                        <h3>LIVE STREAMING LUVIA STUDIO TV</h3>
+                        <p>LUVIA STUDIO TV • LIVE</p>
+                    </div>
+                </a>
+            </div>
+        </aside>
+    </main>
+
+    <footer>
+        <div class="container footer-container">
+            <!-- Tempat Ikon Sosial Media (Dikosongkan karena akan diisi otomatis oleh Javascript) -->
+            <div class="footer-socials" id="footer-social-container"></div>
+            
+            <!-- Teks Copyright -->
+            <p id="teks-footer-copyright">Loading...</p>
+        </div>
+    </footer>
+
+    <script src="videos-data.js"></script>
+    <script src="analytics-tracker.js"></script>
+
+<script>
+(function () {
+    const $ = id => document.getElementById(id);
+    const audio = $('rd-audio'), video = $('rd-video'), foto = $('rd-foto'), offImg = $('rd-offline');
+    const db = firebase.database();
+
+    let cfg = null;            // radio_config
+    let lagu = null;           // radio_now
+    let online = false;
+    let ingin = false;         // pendengar ingin audio berbunyi
+    let urlAktif = '';
+    let timerSambung = null, timerMacet = null, percobaan = 0;
+
+    // ---------- BANTUAN ----------
+    // Hanya https, IMG:kunci, atau file di dalam website sendiri
+    function alamatAman(s) {
+        s = String(s || '').trim();
+        if (!s) return '';
+        if (s.indexOf('IMG:') === 0) return IMG[s.slice(4)] ? encodeURI(IMG[s.slice(4)]) : '';
+        if (/^https:\/\//i.test(s)) return s;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(s) || s.indexOf('//') === 0) return '';
+        return encodeURI(s);
+    }
+    function pasangSumber(el, url) {
+        if (el.getAttribute('src') === url) return;
+        if (url) el.setAttribute('src', url); else el.removeAttribute('src');
+        if (el.tagName === 'VIDEO') el.load();
+    }
+    function ket(teks) { $('rd-ket').textContent = teks; }
+
+    // ---------- TAMPILAN ----------
+    function putarVisual() {
+        if (!video.hidden && !document.hidden) { video.muted = true; const p = video.play(); if (p) p.catch(() => {}); }
+    }
+    function gambarVisual() {
+        const c = cfg || {};
+        const videoUrl = alamatAman(c.visualVideo);
+        const pakaiVideo = online && c.visualTipe === 'video' && !!videoUrl;
+        video.hidden = !pakaiVideo;
+        foto.hidden = !online || pakaiVideo;
+        offImg.hidden = online;
+        pasangSumber(video, pakaiVideo ? videoUrl : '');
+        if (!foto.hidden) pasangSumber(foto, alamatAman(c.visualFoto) || encodeURI(IMG.radioCard));
+        if (!offImg.hidden) pasangSumber(offImg, alamatAman(c.offlineFoto) || encodeURI(IMG.radioOffline));
+        if (pakaiVideo) putarVisual(); else video.pause();
+    }
+    function gambarTombol() {
+        const b = $('rd-play');
+        b.textContent = ingin ? '⏸' : '▶';
+        b.setAttribute('aria-label', ingin ? 'Jeda' : 'Putar siaran');
+        b.disabled = !online;
+        $('rd-latar').disabled = !online;
+    }
+    function gambarLagu() {
+        const ada = online && lagu && lagu.title;
+        $('rd-now').hidden = !ada;
+        if (ada) {
+            $('rd-now-judul').textContent = lagu.title;
+            $('rd-now-artis').textContent = lagu.artist || '';
+            const cover = alamatAman(lagu.cover);
+            $('rd-now-cover').hidden = !cover;
+            if (cover) pasangSumber($('rd-now-cover'), cover);
+            const a = $('rd-now-sumber');
+            const tautan = /^https:\/\//i.test(lagu.link || '') ? lagu.link : '';
+            a.hidden = !tautan;
+            if (tautan) { a.href = tautan; a.textContent = 'Sumber: ' + (lagu.source || 'lihat lagu') + ' ❯'; }
+        }
+        infoNotifikasi();
+    }
+
+    // ---------- NOTIFIKASI PEMUTAR (Media Session) ----------
+    function infoNotifikasi() {
+        if (!('mediaSession' in navigator) || !window.MediaMetadata || !online) return;
+        const gambar = new URL(alamatAman(cfg && cfg.kartuFoto) || encodeURI(IMG.radioCard), location.href).href;
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: (lagu && lagu.title) || (cfg && cfg.judul) || 'Radio Live',
+            artist: (lagu && lagu.artist) || 'LUVIA STUDIO TV',
+            album: 'LIVE • LUVIA STUDIO TV',
+            artwork: [{ src: gambar }]
+        });
+    }
+    function statusSesi(s) { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s; }
+    function aturTombolNotifikasi() {
+        if (!('mediaSession' in navigator)) return;
+        const pasang = (aksi, fn) => { try { navigator.mediaSession.setActionHandler(aksi, fn); } catch (e) {} };
+        pasang('play', mulai);
+        pasang('pause', jeda);
+        pasang('stop', jeda);
+        // Siaran langsung: tidak ada geser, ulang, sebelumnya, atau lewati
+        ['seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack'].forEach(a => pasang(a, null));
+    }
+
+    // ---------- PEMUTAR ----------
+    function bersihkanTimer() { clearTimeout(timerSambung); clearTimeout(timerMacet); timerSambung = timerMacet = null; }
+
+    // Selalu membuat koneksi baru, sehingga pendengar masuk di posisi siaran saat ini
+    function sambung() {
+        bersihkanTimer();
+        if (!ingin || !online) return;
+        urlAktif = cfg.streamUrl;
+        audio.src = urlAktif + (urlAktif.indexOf('?') === -1 ? '?' : '&') + '_=' + Date.now();
+        ket('Menghubungkan ke siaran...');
+        pantauMacet();
+        const p = audio.play();
+        if (p) p.catch(err => {
+            if (!ingin || (err && err.name === 'AbortError')) return;
+            if (err && err.name === 'NotAllowedError') { jeda(); ket('Ketuk tombol putar untuk mendengarkan.'); return; }
+            jadwalSambung();
+        });
+    }
+    function jadwalSambung() {
+        if (!ingin || !online || timerSambung) return;
+        clearTimeout(timerMacet); timerMacet = null;
+        percobaan++;
+        ket('Koneksi terputus. Menyambung ulang...');
+        timerSambung = setTimeout(sambung, Math.min(2000 * percobaan, 15000));
+    }
+    function pantauMacet() {
+        clearTimeout(timerMacet);
+        timerMacet = setTimeout(() => { timerMacet = null; jadwalSambung(); }, 20000);
+    }
+    function mulai() {
+        if (!online) return;
+        ingin = true; percobaan = 0;
+        gambarTombol(); statusSesi('playing'); sambung(); infoNotifikasi();
+    }
+    function jeda() {
+        ingin = false; bersihkanTimer(); audio.pause();
+        gambarTombol(); statusSesi('paused');
+        if (online) ket('Dijeda. Tekan putar untuk kembali ke siaran saat ini.');
+    }
+    function berhentiTotal() {
+        ingin = false; urlAktif = ''; bersihkanTimer();
+        audio.pause(); audio.removeAttribute('src'); audio.load();
+        if ('mediaSession' in navigator) { navigator.mediaSession.metadata = null; statusSesi('none'); }
+    }
+
+    audio.addEventListener('playing', () => {
+        if (!ingin) { audio.pause(); return; }
+        percobaan = 0; bersihkanTimer(); statusSesi('playing'); infoNotifikasi();
+        ket('Sedang mendengarkan siaran langsung.');
+    });
+    audio.addEventListener('waiting', () => { if (ingin && !timerSambung) { ket('Memuat siaran...'); pantauMacet(); } });
+    audio.addEventListener('error', () => { if (ingin) jadwalSambung(); });
+    audio.addEventListener('ended', () => { if (ingin) jadwalSambung(); });
+    // Dijeda dari luar halaman (telepon masuk, headset dicabut, dll.)
+    audio.addEventListener('pause', () => {
+        if (ingin && !audio.ended && !audio.error && audio.paused && audio.readyState > 2) jeda();
+    });
+
+    $('rd-play').addEventListener('click', () => { if (ingin) jeda(); else mulai(); });
+    $('rd-latar').addEventListener('click', () => {
+        if (!ingin) mulai();
+        alert('mediaSession' in navigator
+            ? 'Radio diputar. Kamu boleh pindah aplikasi atau mengunci layar; kontrolnya muncul di notifikasi HP. Jangan tutup tab ini. Jika suara berhenti, matikan penghemat baterai untuk browsermu.'
+            : 'Radio diputar. Browser ini mungkin tidak menampilkan kontrol di notifikasi dan bisa menghentikan suara di latar belakang.');
+    });
+
+    const geser = $('rd-vol');
+    audio.volume = 0.5;
+    if (audio.volume !== 0.5) $('rd-vol-wrap').hidden = true;   // iPhone: volume hanya lewat tombol HP
+    else {
+        try { const s = localStorage.getItem('luvia_radio_vol'); if (s !== null && s >= 0 && s <= 100) geser.value = s; } catch (e) {}
+        audio.volume = geser.value / 100;
+        geser.addEventListener('input', () => {
+            audio.volume = geser.value / 100;
+            try { localStorage.setItem('luvia_radio_vol', geser.value); } catch (e) {}
+        });
+    }
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        putarVisual();
+    });
+    video.addEventListener('contextmenu', e => e.preventDefault());
+
+    // ---------- LIVE CHAT (data terpisah dari livestream) ----------
+    const chatSection = $('live-chat-section');
+    const chatRef  = db.ref('live_chat_radio');
+    const chatList = $('live-chat-list');
+    const btnBaru  = $('lc-newmsg');
+    const formChat = $('live-chat-form');
+    const inTeks   = $('chat-text');
+    const editBar  = $('lc-editbar');
+    let uid = null, chatQuery = null, chatMulai = null, editKey = null, terakhirKirim = 0;
+
+    firebase.auth().onAuthStateChanged(u => {
+        uid = u ? u.uid : null;
+        document.querySelectorAll('.lc-msg').forEach(el => el.classList.toggle('lc-own', !!uid && el.dataset.uid === uid && (el.dataset.admin !== '1' || IS_ADMIN_BROWSER)));
+        if (!u) firebase.auth().signInAnonymously().catch(e => console.error('Login anonim gagal:', e));
+    });
+
+    // ---------- TAMPILAN PESAN ----------
+    function dekatBawah() { return chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight < 60; }
+    function keBawah() { chatList.scrollTop = chatList.scrollHeight; btnBaru.style.display = 'none'; }
+    chatList.addEventListener('scroll', () => { if (dekatBawah()) btnBaru.style.display = 'none'; });
+    btnBaru.addEventListener('click', keBawah);
+
+    function isiPesan(el, key, c) {
+        const nama = c.name || 'Anonim';
+        const jam = c.timestamp ? new Date(c.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+        el.className = 'lc-msg' + (uid && c.uid === uid && (!c.isAdmin || IS_ADMIN_BROWSER) ? ' lc-own' : '') + (c.isAdmin ? ' lc-admin' : '');
+        el.id = 'chat-' + key;
+        el.dataset.key = key;
+        el.dataset.uid = c.uid || '';
+        el.dataset.admin = c.isAdmin ? '1' : '';
+        el.innerHTML = `
+            ${buatAvatar(nama, { kelas: 'lc-ava', ukuran: 24, admin: !!c.isAdmin })}
+            <div class="lc-txt">
+                <span class="lc-name" style="color:${c.isAdmin ? '#ff914d' : warnaAvatar(nama)}">${escHtmlGlobal(nama)}</span>${c.isAdmin ? lencanaAdmin() : ''}${badgeUntukAdmin(c)}<span class="lc-time">${jam}</span>
+                <span class="lc-msgtext">${escHtmlGlobal(c.text)}</span>${c.edited ? '<span class="lc-edited">(diedit)</span>' : ''}
+            </div>
+            <div class="lc-act">
+                <button type="button" class="lc-edit" title="Edit pesanmu">${icon(IKON.edit)}</button>
+                <button type="button" class="lc-del" title="Hapus pesanmu">${icon(IKON.hapus)}</button>
+            </div>`;
+    }
+
+    function onAdded(snap) {
+        const c = snap.val();
+        if (!c || !c.text) return;
+        const sebelumnya = dekatBawah();
+        const el = document.createElement('div');
+        isiPesan(el, snap.key, c);
+        chatList.appendChild(el);
+        if (sebelumnya || (uid && c.uid === uid)) keBawah(); else btnBaru.style.display = 'block';
+    }
+    function onChanged(snap) {
+        const el = document.getElementById('chat-' + snap.key), c = snap.val();
+        if (el && c) isiPesan(el, snap.key, c);
+    }
+    function onRemoved(snap) {
+        const el = document.getElementById('chat-' + snap.key);
+        if (el) el.remove();
+        if (editKey === snap.key) batalEdit();
+    }
+
+    // ---------- NYALA / MATI CHAT MENGIKUTI STATUS LIVE ----------
+    function nyalakanChat(mulai) {
+        chatSection.style.display = 'block';
+        if (chatMulai === mulai) return;
+        if (chatQuery) chatQuery.off();
+        chatMulai = mulai;
+        chatList.innerHTML = '';
+        chatQuery = chatRef.orderByChild('timestamp').startAt(mulai).limitToLast(100);
+        chatQuery.on('child_added', onAdded);
+        chatQuery.on('child_changed', onChanged);
+        chatQuery.on('child_removed', onRemoved);
+    }
+    function matikanChat() {
+        if (chatQuery) { chatQuery.off(); chatQuery = null; }
+        chatMulai = null;
+        chatList.innerHTML = '';
+        chatSection.style.display = 'none';
+        batalEdit();
+    }
+
+    // ---------- EDIT & HAPUS (khusus pesan sendiri) ----------
+    chatList.addEventListener('click', e => {
+        const msg = e.target.closest('.lc-msg');
+        if (!msg || !msg.classList.contains('lc-own')) return;
+        const key = msg.dataset.key;
+        if (e.target.closest('.lc-del')) {
+            tampilKonfirmasi('Hapus pesanmu ini?', { judul: 'Hapus pesan', ya: 'Hapus', bahaya: true }).then(ok => {
+                if (ok) chatRef.child(key).remove().catch(err => alert('Tidak bisa menghapus: ' + err.message));
+            });
+        } else if (e.target.closest('.lc-edit')) {
+            editKey = key;
+            inTeks.value = msg.querySelector('.lc-msgtext').textContent;
+            editBar.style.display = 'flex';
+            inTeks.focus();
+        }
+    });
+    function batalEdit() { editKey = null; inTeks.value = ''; editBar.style.display = 'none'; }
+    document.getElementById('lc-edit-batal').addEventListener('click', batalEdit);
+
+    // ---------- NAMA PENGIRIM (bersama di semua halaman) ----------
+    const kolomNama = pasangKolomNama('lc-nama', 'chat-name', 'Chat sebagai');
+    document.getElementById('lc-admin-wrap').innerHTML = htmlTombolAdmin('lc-untuk-admin');
+
+    // ---------- KIRIM / SIMPAN EDIT ----------
+    formChat.addEventListener('submit', async e => {
+        e.preventDefault();
+        const teks = inTeks.value.trim().slice(0, 200);
+        if (!teks) return;
+        if (!uid) { alert('Chat belum siap. Pastikan cookie/penyimpanan browser tidak diblokir lalu muat ulang halaman.'); return; }
+
+        if (editKey) {
+            chatRef.child(editKey).update({ text: teks, edited: true })
+                .then(batalEdit)
+                .catch(err => alert('Gagal mengedit: ' + err.message));
+            return;
+        }
+
+        const info = await siapkanPengirimAsync(kolomNama.ambil());
+        if (!info.ok) { alert(info.pesan); return; }
+        if (Date.now() - terakhirKirim < 1500) return;       // anti-spam
+        terakhirKirim = Date.now();
+        if (!info.isAdmin) kolomNama.segarkan();
+
+        const untukAdmin = !info.isAdmin && tombolAdminAktif('lc-untuk-admin');
+        const data = { name: info.nama, text: teks, uid: uid, timestamp: firebase.database.ServerValue.TIMESTAMP };
+        if (info.isAdmin) data.isAdmin = true;
+        if (untukAdmin) data.forAdmin = true;
+        chatRef.push(data).then(() => {
+            if (info.isAdmin) return;
+            const panggil = apakahPanggilAdmin(teks, untukAdmin);
+            kirimNotifAdmin({
+                tipe: panggil ? 'Memanggil Admin 🔔' : 'Live Chat Baru',
+                kategori: panggil ? 'panggil' : 'komentar',
+                pesan: info.nama + ' di live chat radio: "' + ringkasTeks(teks, 200) + '"',
+                link: 'radio.html'
+            });
+        }).catch(err => alert('Gagal mengirim: ' + err.message));
+        inTeks.value = ''; inTeks.focus();
+        resetTombolAdmin('lc-untuk-admin');
+    });
+
+
+
+    // ---------- STATUS SIARAN ----------
+    function terapkan() {
+        const c = cfg || {};
+        const baru = c.aktif === true && /^https:\/\/[^\s"'<>]+$/i.test(c.streamUrl || '');
+        const berubah = baru !== online;
+        online = baru;
+        $('rd-judul').textContent = c.judul || 'RADIO LIVE LUVIA STUDIO TV';
+        if (c.deskripsi) $('rd-desk').textContent = c.deskripsi;
+        $('rd-badge').textContent = online ? '🔴 LIVE' : 'OFFLINE';
+        $('rd-badge').className = 'rd-badge ' + (online ? 'on' : 'off');
+        $('rd-status').textContent = online ? '🔴 Siaran langsung sedang berlangsung' : 'Siaran radio sedang tidak aktif';
+        if (online) {
+            if (berubah) {
+                // Chat dimulai dari awal sesi siaran
+                nyalakanChat(Number(c.mulai) || Date.now() - 6 * 3600 * 1000);
+                ket('Tekan putar untuk mendengarkan.');
+            } else if (Number(c.mulai)) nyalakanChat(Number(c.mulai));
+            if (ingin && urlAktif !== c.streamUrl) sambung();
+        } else {
+            berhentiTotal(); matikanChat();
+            ket('Siaran belum aktif. Halaman akan berubah otomatis saat siaran dimulai.');
+        }
+        const s = $('lc-status'); s.textContent = online ? 'LIVE' : 'OFFLINE'; s.className = 'lc-status ' + (online ? 'on' : 'off');
+        gambarVisual(); gambarTombol(); gambarLagu();
+    }
+
+    function gagalBaca(err) {
+        console.error('Gagal membaca database:', err);
+    }
+    db.ref('radio_config').on('value', snap => { cfg = snap.val() || {}; terapkan(); }, err => {
+        gagalBaca(err); cfg = {}; terapkan(); ket('Status siaran tidak bisa dibaca. Coba muat ulang halaman.');
+    });
+    db.ref('radio_now').on('value', snap => { lagu = snap.val(); gambarLagu(); }, gagalBaca);
+    db.ref('radio_history').orderByChild('time').limitToLast(15).on('value', snap => {
+        const isi = [];
+        snap.forEach(x => { const v = x.val(); if (v && v.title) isi.push(v); });
+        isi.reverse();
+        const list = $('rd-riwayat-list');
+        list.textContent = '';
+        isi.forEach(v => {
+            const li = document.createElement('li');
+            const t = document.createElement('div');
+            const j = document.createElement('strong'); j.textContent = v.title;
+            const a = document.createElement('span'); a.textContent = v.artist || '';
+            t.append(j, a);
+            const w = document.createElement('time');
+            if (v.time) w.textContent = new Date(v.time).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+            li.append(t, w);
+            list.appendChild(li);
+        });
+        $('rd-riwayat-kosong').hidden = isi.length > 0;
+    }, gagalBaca);
+
+    aturTombolNotifikasi();
+    if (typeof renderGridRecommendations === 'function') renderGridRecommendations('watch-recommendations-grid');
+})();
+</script>
+</body>
+</html>
