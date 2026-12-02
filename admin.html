@@ -326,7 +326,44 @@
      </div>
      <div id="rad-pesan" role="status" style="font-size:13px; margin:14px 0 12px;"></div>
      <button type="button" class="btn-submit-comment" id="rad-simpan" onclick="simpanRadio()" disabled>💾 Simpan Pengaturan Radio</button>
+
+<!-- SERVER RADIO: LAGU & DAFTAR PUTAR -->
+     <h3 style="margin:34px 0 10px; border-top:1px solid #333; padding-top:20px;">🎛️ Server Radio: Lagu & Daftar Putar</h3>
+     <div style="background:#222; padding:12px; border-left:4px solid #ff914d; border-radius:6px; font-size:12px; margin-bottom:15px; line-height:1.6;">
+         ℹ️ Bagian ini berbicara langsung ke server radio (alamatnya diambil dari "Alamat suara" di atas, yang <b>sudah disimpan</b>). Daftar putar hanya untuk <b>mode manual (upload admin)</b>. Menghapus lagu dari daftar putar <b>tidak menghapus file</b>.
+     </div>
+     <div id="srv-status" role="status" style="font-size:13px; margin-bottom:10px; overflow-wrap:anywhere;">Belum dimuat.</div>
+     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:15px;">
+         <button type="button" class="btn-edit" onclick="srvMuat()">🔄 Muat ulang</button>
+         <button type="button" class="btn-edit" id="srv-lewati" onclick="srvLewati()" disabled>⏭️ Lewati lagu ini</button>
+     </div>
+     <div class="admin-form-group"><label>Mode musik</label>
+         <select id="srv-mode" disabled><option value="manual">📁 Manual: lagu upload admin</option><option value="auto" disabled>🌐 Otomatis dari internet (belum tersedia di server)</option></select></div>
+     <div class="admin-form-group"><label>Lagu yang disiarkan</label>
+         <select id="srv-pl" onchange="srvSimpanSetelan()" disabled><option value="">📚 Semua lagu di perpustakaan</option></select></div>
+     <div class="admin-form-group"><label>Urutan putar (setelah selesai, otomatis mengulang dari awal)</label>
+         <select id="srv-order" onchange="srvSimpanSetelan()" disabled><option value="urut">➡️ Berurutan sesuai daftar</option><option value="acak">🔀 Acak</option></select></div>
  
+     <h4 style="margin:18px 0 10px;">➕ Upload lagu</h4>
+     <div class="admin-form-group"><label>Judul lagu</label><input type="text" id="srv-judul" maxlength="120" placeholder="Kosong = pakai nama file"></div>
+     <div class="admin-form-group"><label>Artis</label><input type="text" id="srv-artis" maxlength="120" placeholder="Kosong = Tidak diketahui"></div>
+     <div class="admin-form-group"><label>File lagu (.mp3 .m4a .aac .ogg .opus .wav .flac)</label>
+         <input type="file" id="srv-file" accept=".mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,audio/*" disabled></div>
+     <button type="button" class="btn-submit-comment" id="srv-unggah" onclick="srvUnggah()" disabled>⬆️ Upload ke server</button>
+     <div style="height:8px; background:#333; border-radius:4px; margin:10px 0; display:none;" id="srv-bar-wadah"><div id="srv-bar" style="height:100%; width:0; background:#53fc18; border-radius:4px;"></div></div>
+     <div id="srv-pesan" role="status" style="font-size:13px; margin:10px 0 12px; overflow-wrap:anywhere;"></div>
+ 
+     <h4 style="margin:18px 0 10px;">📋 Daftar putar</h4>
+     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+         <button type="button" class="btn-edit" onclick="srvBuatDaftar()">➕ Buat daftar putar</button>
+     </div>
+     <div class="admin-form-group"><label>Daftar putar yang diedit</label>
+         <select id="srv-edit-pl" onchange="srvGantiEdit()"></select></div>
+     <div id="srv-editor"></div>
+ 
+     <h4 style="margin:18px 0 10px;">🎵 Perpustakaan lagu <span id="srv-jumlah" style="color:#999; font-weight:normal;"></span></h4>
+     <div id="srv-lagu"></div>
+     
      <!-- DAFTAR PUTAR KHUSUS JEDA -->
      <h3 style="margin:34px 0 10px; border-top:1px solid #333; padding-top:20px;">🔔 Daftar Putar Jeda (antar lagu)</h3>
      <div style="background:#222; padding:12px; border-left:4px solid #ff914d; border-radius:6px; font-size:12px; margin-bottom:15px; line-height:1.6;">
@@ -2979,6 +3016,7 @@ let offSiap = false;
  
  function muatRadioAdmin() {
      muatJedaAdmin();
+     srvMuat(true);
      if (radSiap) return;
      radSiap = true;
      radPesan('Memuat pengaturan...');
@@ -2987,6 +3025,7 @@ let offSiap = false;
          isiFormRadio();
          radEl('rad-simpan').disabled = false;
          radPesan('');
+         srvMuat();
      }).catch(err => {
          radSiap = false;   // boleh dicoba lagi dengan menekan tab Radio
          radPesan('Gagal memuat pengaturan: ' + err.message, '#ff6b6b');
@@ -3069,6 +3108,7 @@ let offSiap = false;
              radData = snap.val() || {};
              isiFormRadio();
              radPesan('✅ Pengaturan radio tersimpan.', '#53fc18');
+             srvMuat(true);
          })
          .catch(err => radPesan('Gagal menyimpan: ' + err.message, '#ff6b6b'))
          .finally(() => { tombol.disabled = radUnggah > 0; });
@@ -3235,6 +3275,257 @@ let offSiap = false;
          jedaPesan('✅ Audio jeda terupload. Internet Archive kadang butuh beberapa menit sebelum audionya bisa diputar.', '#53fc18');
      }).catch(err => jedaPesan('Upload gagal: ' + err.message, '#ff6b6b'))
        .finally(() => { input.value = ''; input.disabled = false; });
+     }
+ 
+ // ===== SERVER RADIO: perpustakaan lagu, daftar putar, setelan =====
+ let srvData = null;        // jawaban terakhir dari /api/state
+ let srvEditId = null;      // daftar putar yang sedang diedit
+ let srvSibuk = 0;
+ let srvPantau = null;
+ 
+ function srvPesan(teks, warna) { const e = radEl('srv-pesan'); e.textContent = teks; e.style.color = warna || '#bbb'; }
+ function srvBase() {
+     try { const u = new URL(radData.streamUrl || ''); return u.protocol === 'https:' ? u.origin : ''; } catch (e) { return ''; }
+ }
+ function srvMenit(d) { d = Math.round(d || 0); return Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0'); }
+ 
+ // Memanggil server radio dengan login admin (token Firebase)
+ function srvApi(metode, jalur, isi) {
+     const base = srvBase();
+     const user = firebase.auth().currentUser;
+     if (!base) return Promise.reject(new Error('Alamat suara belum diisi/disimpan (harus diawali https://).'));
+     if (!user) return Promise.reject(new Error('Sesi admin habis. Muat ulang halaman lalu login lagi.'));
+     return user.getIdToken().then(token => fetch(base + jalur, {
+         method: metode,
+         headers: Object.assign({ 'Authorization': 'Bearer ' + token }, isi ? { 'Content-Type': 'application/json' } : {}),
+         body: isi ? JSON.stringify(isi) : undefined
+     })).then(async r => {
+         const j = await r.json().catch(() => ({}));
+         if (!r.ok) throw new Error(j.error || ('Server menjawab kode ' + r.status));
+         return j;
+     });
+ }
+ 
+ function srvMuat(senyap) {
+     const st = radEl('srv-status');
+     if (!srvBase()) {
+         srvData = null;
+         st.style.color = '#ffb27d';
+         st.textContent = 'Server belum terhubung: isi "Alamat suara" di atas (contoh https://namaradio.duckdns.org/stream), tekan Simpan, lalu muat ulang.';
+         gambarServer();
+         return Promise.resolve();
+     }
+     if (!senyap) st.textContent = 'Menghubungi server...';
+     return srvApi('GET', '/api/state').then(d => {
+         srvData = d;
+         if (!srvEditId || !d.playlists.some(p => p.id === srvEditId)) srvEditId = d.playlists.length ? d.playlists[0].id : null;
+         gambarServer();
+         if (!srvPantau) srvPantau = setInterval(() => { if (radEl('tab-radio').offsetParent !== null && !srvSibuk) srvMuat(true); }, 15000);
+     }).catch(err => {
+         srvData = null;
+         st.style.color = '#ff6b6b';
+         st.textContent = 'Tidak bisa terhubung ke server radio: ' + (err.message === 'Failed to fetch'
+             ? 'server tidak menjawab (cek apakah server menyala, alamatnya benar, dan SITE_ORIGINS berisi alamat websitemu).' : err.message);
+         gambarServer();
+     });
+ }
+ 
+ function srvTombol(teks, label, kelas, aksi, mati) {
+     const b = tombolJeda(teks, label, kelas, aksi, mati);
+     return b;
+ }
+ 
+ function srvJalankan(janji, sukses) {
+     srvSibuk++;
+     return janji.then(() => { if (sukses) srvPesan(sukses, '#53fc18'); return srvMuat(true); })
+         .catch(err => srvPesan('Gagal: ' + err.message, '#ff6b6b'))
+         .finally(() => { srvSibuk--; });
+ }
+ 
+ function gambarServer() {
+     const d = srvData, ada = !!d;
+     ['srv-mode', 'srv-pl', 'srv-order', 'srv-file', 'srv-unggah', 'srv-lewati'].forEach(id => { radEl(id).disabled = !ada; });
+     const st = radEl('srv-status');
+     if (ada) {
+         st.style.color = '#53fc18';
+         st.textContent = '✅ Terhubung. ' + (d.now ? 'Sedang diputar: ' + d.now.judul + ' — ' + d.now.artis + '. ' : 'Belum ada yang diputar. ')
+             + 'Pendengar: ' + d.listeners + '.' + (d.firebase ? '' : ' ⚠️ Server belum bisa menulis ke Firebase (Sedang Diputar tidak muncul di website).');
+     }
+     const lagu = ada ? d.songs : [];
+     const daftar = ada ? d.playlists : [];
+     radEl('srv-jumlah').textContent = ada ? '(' + lagu.length + ' lagu)' : '';
+     radEl('srv-order').value = ada && d.settings.order === 'acak' ? 'acak' : 'urut';
+ 
+     const pl = radEl('srv-pl'); pl.length = 1;
+     daftar.forEach(p => pl.add(new Option('📋 ' + p.name + ' (' + p.items.length + ' lagu)', p.id)));
+     pl.value = ada && d.settings.playlist && daftar.some(p => p.id === d.settings.playlist) ? d.settings.playlist : '';
+ 
+     const ed = radEl('srv-edit-pl'); ed.length = 0;
+     daftar.forEach(p => ed.add(new Option(p.name, p.id)));
+     if (!daftar.length) ed.add(new Option('(belum ada daftar putar)', ''));
+     ed.value = srvEditId || '';
+ 
+     gambarEditor(lagu, daftar);
+     const wadah = radEl('srv-lagu'); wadah.textContent = '';
+     if (!lagu.length) {
+         const p = document.createElement('p'); p.style.cssText = 'color:#bbb; font-size:13px;';
+         p.textContent = ada ? 'Belum ada lagu. Upload lagu di atas.' : '-';
+         wadah.appendChild(p);
+         return;
+     }
+     lagu.forEach(l => {
+         const kartu = document.createElement('div');
+         kartu.className = 'list-item';
+         kartu.style.cssText = 'flex-direction:column; align-items:stretch; gap:8px;';
+         const judul = document.createElement('div');
+         judul.style.cssText = 'font-size:13px; font-weight:bold; overflow-wrap:anywhere;';
+         judul.textContent = l.title + ' — ' + l.artist + ' (' + srvMenit(l.duration) + ')';
+         const baris = document.createElement('div');
+         baris.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap;';
+         baris.append(
+             srvTombol('✏️ Ubah judul/artis', 'Ubah judul dan artis', 'btn-edit', () => srvUbahLagu(l)),
+             srvTombol('🗑️ Hapus file', 'Hapus lagu dari server', 'btn-delete', () => srvHapusLagu(l))
+         );
+         kartu.append(judul, baris);
+         wadah.appendChild(kartu);
+     });
+ }
+ 
+ function gambarEditor(lagu, daftar) {
+     const wadah = radEl('srv-editor'); wadah.textContent = '';
+     const p = daftar.find(x => x.id === srvEditId);
+     if (!p) return;
+     const peta = {}; lagu.forEach(l => { peta[l.id] = l; });
+     const atas = document.createElement('div');
+     atas.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;';
+     atas.append(
+         srvTombol('✏️ Ubah nama', 'Ubah nama daftar putar', 'btn-edit', () => srvUbahNama(p)),
+         srvTombol('🗑️ Hapus daftar (lagu tetap aman)', 'Hapus daftar putar saja', 'btn-delete', () => srvHapusDaftar(p))
+     );
+     wadah.appendChild(atas);
+ 
+     const judul = document.createElement('div');
+     judul.style.cssText = 'font-size:12px; color:#ff914d; font-weight:bold; margin-bottom:6px;';
+     judul.textContent = 'Isi "' + p.name + '" (urutan putar)';
+     wadah.appendChild(judul);
+     if (!p.items.length) {
+         const k = document.createElement('p'); k.style.cssText = 'color:#bbb; font-size:13px;'; k.textContent = 'Masih kosong. Tambahkan lagu di bawah.';
+         wadah.appendChild(k);
+     }
+     p.items.forEach((id, i) => {
+         const l = peta[id]; if (!l) return;
+         const baris = document.createElement('div');
+         baris.className = 'list-item';
+         baris.style.cssText = 'flex-direction:column; align-items:stretch; gap:8px;';
+         const t = document.createElement('div');
+         t.style.cssText = 'font-size:13px; overflow-wrap:anywhere;';
+         t.textContent = (i + 1) + '. ' + l.title + ' — ' + l.artist;
+         const b = document.createElement('div');
+         b.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap;';
+         b.append(
+             srvTombol('⬆️', 'Naikkan', 'btn-edit', () => srvSimpanItem(p, geserArr(p.items, i, -1)), i === 0),
+             srvTombol('⬇️', 'Turunkan', 'btn-edit', () => srvSimpanItem(p, geserArr(p.items, i, 1)), i === p.items.length - 1),
+             srvTombol('➖ Keluarkan dari daftar', 'Keluarkan dari daftar putar tanpa menghapus file', 'btn-edit', () => srvSimpanItem(p, p.items.filter((_, k) => k !== i)))
+         );
+         baris.append(t, b);
+         wadah.appendChild(baris);
+     });
+ 
+     const belum = lagu.filter(l => !p.items.includes(l.id));
+     const tambah = document.createElement('div');
+     tambah.className = 'admin-form-group'; tambah.style.marginTop = '12px';
+     const lab = document.createElement('label'); lab.textContent = 'Tambah lagu ke daftar ini';
+     const sel = document.createElement('select');
+     sel.add(new Option(belum.length ? '-- pilih lagu --' : '(semua lagu sudah masuk)', ''));
+     belum.forEach(l => sel.add(new Option(l.title + ' — ' + l.artist, l.id)));
+     sel.disabled = !belum.length;
+     sel.onchange = () => { if (sel.value) srvSimpanItem(p, p.items.concat(sel.value)); };
+     const semua = srvTombol('➕ Tambah semua lagu yang belum masuk', 'Tambah semua', 'btn-edit', () => srvSimpanItem(p, p.items.concat(belum.map(l => l.id))), !belum.length);
+     tambah.append(lab, sel, semua);
+     wadah.appendChild(tambah);
+ }
+ function geserArr(arr, i, arah) {
+     const baru = arr.slice(), j = i + arah;
+     if (j < 0 || j >= baru.length) return baru;
+     const t = baru[i]; baru[i] = baru[j]; baru[j] = t;
+     return baru;
+ }
+ 
+ function srvGantiEdit() { srvEditId = radEl('srv-edit-pl').value || null; if (srvData) gambarServer(); }
+ function srvSimpanItem(p, items) { srvJalankan(srvApi('PUT', '/api/playlists/' + p.id, { items: items })); }
+ function srvSimpanSetelan() {
+     if (!srvData) return;
+     srvJalankan(srvApi('PUT', '/api/settings', { playlist: radEl('srv-pl').value || null, order: radEl('srv-order').value }), '✅ Setelan tersimpan. Berlaku mulai lagu berikutnya.');
+ }
+ function srvLewati() { srvJalankan(srvApi('POST', '/api/skip'), '✅ Lagu dilewati.'); }
+ function srvBuatDaftar() {
+     if (!srvData) return srvPesan('Server belum terhubung.', '#ff6b6b');
+     tampilInput('Nama daftar putar baru:', '', { judul: 'Buat daftar putar', placeholder: 'Contoh: Lagu hari ini', simpan: 'Buat' }).then(nama => {
+         if (nama === null || !nama.trim()) return;
+         srvSibuk++;
+         srvApi('POST', '/api/playlists', { name: nama.trim() }).then(p => { srvEditId = p.id; srvPesan('✅ Daftar putar dibuat.', '#53fc18'); return srvMuat(true); })
+             .catch(err => srvPesan('Gagal: ' + err.message, '#ff6b6b')).finally(() => { srvSibuk--; });
+     });
+ }
+ function srvUbahNama(p) {
+     tampilInput('Nama baru:', p.name, { judul: 'Ubah nama daftar putar' }).then(nama => {
+         if (nama === null || !nama.trim()) return;
+         srvJalankan(srvApi('PUT', '/api/playlists/' + p.id, { name: nama.trim() }));
+     });
+ }
+ function srvHapusDaftar(p) {
+     tampilKonfirmasi('Hapus daftar putar "' + p.name + '"? File lagunya TIDAK ikut terhapus.', { judul: 'Hapus daftar putar', ya: 'Hapus', bahaya: true }).then(ok => {
+         if (ok) srvJalankan(srvApi('DELETE', '/api/playlists/' + p.id), '✅ Daftar putar dihapus.');
+     });
+ }
+ function srvUbahLagu(l) {
+     tampilInput('Judul lagu:', l.title, { judul: 'Ubah judul' }).then(judul => {
+         if (judul === null) return;
+         return tampilInput('Nama artis:', l.artist, { judul: 'Ubah artis' }).then(artis => {
+             if (artis === null) return;
+             srvJalankan(srvApi('PUT', '/api/songs/' + l.id, { title: judul, artist: artis }), '✅ Tersimpan.');
+         });
+     });
+ }
+ function srvHapusLagu(l) {
+     tampilKonfirmasi('Hapus file "' + l.title + '" dari server? Lagu juga hilang dari semua daftar putar. Ini tidak bisa dibatalkan.', { judul: 'Hapus lagu', ya: 'Hapus', bahaya: true }).then(ok => {
+         if (ok) srvJalankan(srvApi('DELETE', '/api/songs/' + l.id), '✅ Lagu dihapus.');
+     });
+ }
+ 
+ function srvUnggah() {
+     const berkas = radEl('srv-file').files[0];
+     const base = srvBase(), user = firebase.auth().currentUser;
+     if (!base || !srvData) return srvPesan('Server belum terhubung.', '#ff6b6b');
+     if (!user) return srvPesan('Sesi admin habis. Muat ulang halaman lalu login lagi.', '#ff6b6b');
+     if (!berkas) return srvPesan('Pilih file lagu dulu.', '#ff6b6b');
+     const batas = srvData.maxUploadMB || 80;
+     if (berkas.size > batas * 1024 * 1024) return srvPesan('Ukuran file melebihi ' + batas + ' MB.', '#ff6b6b');
+     const form = new FormData();
+     form.append('file', berkas);
+     form.append('title', radEl('srv-judul').value.trim());
+     form.append('artist', radEl('srv-artis').value.trim());
+     const tombol = radEl('srv-unggah'), wadah = radEl('srv-bar-wadah'), bar = radEl('srv-bar');
+     tombol.disabled = true; srvSibuk++;
+     wadah.style.display = 'block'; bar.style.width = '0%'; srvPesan('Mengupload...');
+     user.getIdToken().then(token => new Promise((ok, gagal) => {
+         const xhr = new XMLHttpRequest();
+         xhr.open('POST', base + '/api/songs');
+         xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+         xhr.upload.onprogress = e => { if (e.lengthComputable) bar.style.width = Math.round(e.loaded / e.total * 100) + '%'; };
+         xhr.onload = () => {
+             let j = {}; try { j = JSON.parse(xhr.responseText); } catch (e) {}
+             if (xhr.status >= 200 && xhr.status < 300) ok(j); else gagal(new Error(j.error || ('Server menjawab kode ' + xhr.status)));
+         };
+         xhr.onerror = () => gagal(new Error('Koneksi ke server terputus.'));
+         xhr.send(form);
+     })).then(l => {
+         radEl('srv-file').value = ''; radEl('srv-judul').value = ''; radEl('srv-artis').value = '';
+         srvPesan('✅ "' + l.title + '" terupload.', '#53fc18');
+         return srvMuat(true);
+     }).catch(err => srvPesan('Upload gagal: ' + err.message, '#ff6b6b'))
+       .finally(() => { srvSibuk--; wadah.style.display = 'none'; tombol.disabled = !srvData; });
+    }
  }
 
 function muatOfflineVideo() {
