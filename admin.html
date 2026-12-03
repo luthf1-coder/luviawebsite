@@ -14,6 +14,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="videos-data.js"></script>
+    <script src="radio-jadwal.js"></script>
     <!-- Pustaka Grafik Analitik -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -288,11 +289,10 @@
  <div id="tab-radio" class="panel">
      <h3 style="margin-top:0;">📻 Tampilan Radio Live</h3>
      <div style="background:#222; padding:12px; border-left:4px solid #ff914d; border-radius:6px; font-size:12px; margin-bottom:15px; line-height:1.6;">
-         ℹ️ Tab ini mengatur <b>tampilan</b> halaman <a href="radio.html" target="_blank" style="color:#ff914d;">radio.html</a>. Suara berasal dari server radio. Selama server belum dibuat, biarkan status <b>Nonaktif</b>. Pengaturan lagu dan daftar putar musik menyusul bersama server. Daftar putar jeda ada di bagian bawah tab ini.
+         ℹ️ Tab ini mengatur <b>tampilan</b> dan <b>isi siaran</b> halaman <a href="radio.html" target="_blank" style="color:#ff914d;">radio.html</a>. Siaran berupa radio tiruan di dalam website: lagu diputar berurutan oleh jadwal yang sama untuk semua pendengar. Atur lagu di bagian <b>Lagu &amp; Daftar Putar</b> dan jeda di bagian bawah. Status <b>Aktif</b> baru bisa dipilih setelah ada lagu di daftar putar.
      </div>
      <div class="admin-form-group"><label>Status siaran</label>
          <select id="rad-aktif"><option value="0">⚪ Nonaktif (tampilkan thumbnail offline)</option><option value="1">🔴 Aktif (LIVE)</option></select></div>
-     <div class="admin-form-group"><label>Alamat suara dari server radio (wajib diawali https://)</label><input type="url" id="rad-stream" placeholder="https://namaradio.duckdns.org/radio.mp3"></div>
      <div class="admin-form-group"><label>Judul siaran</label><input type="text" id="rad-judul" maxlength="100" placeholder="RADIO LIVE LUVIA STUDIO TV"></div>
      <div class="admin-form-group"><label>Deskripsi</label><textarea id="rad-desk" maxlength="1000" placeholder="Tulis deskripsi siaran..."></textarea></div>
  
@@ -327,47 +327,49 @@
      <div id="rad-pesan" role="status" style="font-size:13px; margin:14px 0 12px;"></div>
      <button type="button" class="btn-submit-comment" id="rad-simpan" onclick="simpanRadio()" disabled>💾 Simpan Pengaturan Radio</button>
 
-<!-- SERVER RADIO: LAGU & DAFTAR PUTAR -->
-     <h3 style="margin:34px 0 10px; border-top:1px solid #333; padding-top:20px;">🎛️ Server Radio: Lagu & Daftar Putar</h3>
+<!-- LAGU RADIO: GOOGLE DRIVE -->
+     <h3 style="margin:34px 0 10px; border-top:1px solid #333; padding-top:20px;">🎵 Lagu & Daftar Putar (Google Drive)</h3>
      <div style="background:#222; padding:12px; border-left:4px solid #ff914d; border-radius:6px; font-size:12px; margin-bottom:15px; line-height:1.6;">
-         ℹ️ Bagian ini berbicara langsung ke server radio (alamatnya diambil dari "Alamat suara" di atas, yang <b>sudah disimpan</b>). Daftar putar hanya untuk <b>mode manual (upload admin)</b>. Menghapus lagu dari daftar putar <b>tidak menghapus file</b>.
+         ℹ️ Lagu diupload ke <b>Google Drive milikmu</b> (folder "LUVIA RADIO"), lalu disiarkan lewat pemutar radio website ini. Semua pendengar mendengar lagu yang sama secara bersamaan. Centang <b>"Diputar"</b> untuk memasukkan lagu ke daftar putar; hilangkan centang untuk mengeluarkannya <b>tanpa menghapus file</b>. Perubahan daftar membuat urutan siaran bergeser untuk semua pendengar. Langkah awal (sekali saja) ada di file PANDUAN.
      </div>
-     <div id="srv-status" role="status" style="font-size:13px; margin-bottom:10px; overflow-wrap:anywhere;">Belum dimuat.</div>
-     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:15px;">
-         <button type="button" class="btn-edit" onclick="srvMuat()">🔄 Muat ulang</button>
-         <button type="button" class="btn-edit" id="srv-lewati" onclick="srvLewati()" disabled>⏭️ Lewati lagu ini</button>
-     </div>
-     <div class="admin-form-group"><label>Mode musik</label>
-         <select id="srv-mode" disabled><option value="manual">📁 Manual: lagu upload admin</option><option value="auto" disabled>🌐 Otomatis dari internet (belum tersedia di server)</option></select></div>
-     <div class="admin-form-group"><label>Lagu yang disiarkan</label>
-         <select id="srv-pl" onchange="srvSimpanSetelan()" disabled><option value="">📚 Semua lagu di perpustakaan</option></select></div>
-     <div class="admin-form-group"><label>Urutan putar (setelah selesai, otomatis mengulang dari awal)</label>
-         <select id="srv-order" onchange="srvSimpanSetelan()" disabled><option value="urut">➡️ Berurutan sesuai daftar</option><option value="acak">🔀 Acak</option></select></div>
- 
-     <h4 style="margin:18px 0 10px;">➕ Upload lagu</h4>
-     <div class="admin-form-group"><label>Judul lagu</label><input type="text" id="srv-judul" maxlength="120" placeholder="Kosong = pakai nama file"></div>
-     <div class="admin-form-group"><label>Artis</label><input type="text" id="srv-artis" maxlength="120" placeholder="Kosong = Tidak diketahui"></div>
-     <div class="admin-form-group"><label>File lagu (.mp3 .m4a .aac .ogg .opus .wav .flac)</label>
-         <input type="file" id="srv-file" accept=".mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,audio/*" disabled></div>
-     <button type="button" class="btn-submit-comment" id="srv-unggah" onclick="srvUnggah()" disabled>⬆️ Upload ke server</button>
-     <div style="height:8px; background:#333; border-radius:4px; margin:10px 0; display:none;" id="srv-bar-wadah"><div id="srv-bar" style="height:100%; width:0; background:#53fc18; border-radius:4px;"></div></div>
-     <div id="srv-pesan" role="status" style="font-size:13px; margin:10px 0 12px; overflow-wrap:anywhere;"></div>
- 
-     <h4 style="margin:18px 0 10px;">📋 Daftar putar</h4>
+     <div id="drv-sedang" role="status" style="font-size:13px; margin-bottom:12px; padding:10px; background:#1a1a1a; border-radius:6px; overflow-wrap:anywhere;">Sedang disiarkan: -</div>
+
+     <h4 style="margin:14px 0 10px;">🔑 Sambungan Google Drive</h4>
+     <div class="admin-form-group"><label>Google OAuth Client ID (dari Google Cloud, lihat PANDUAN)</label>
+         <input type="text" id="drv-client" placeholder="1234567890-abcdefg.apps.googleusercontent.com" autocomplete="off"></div>
      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-         <button type="button" class="btn-edit" onclick="srvBuatDaftar()">➕ Buat daftar putar</button>
+         <button type="button" class="btn-edit" onclick="drvSimpanClient()">💾 Simpan Client ID</button>
+         <button type="button" class="btn-submit-comment" id="drv-hubung" onclick="drvHubungkan()">🔗 Hubungkan Google Drive</button>
      </div>
-     <div class="admin-form-group"><label>Daftar putar yang diedit</label>
-         <select id="srv-edit-pl" onchange="srvGantiEdit()"></select></div>
-     <div id="srv-editor"></div>
- 
-     <h4 style="margin:18px 0 10px;">🎵 Perpustakaan lagu <span id="srv-jumlah" style="color:#999; font-weight:normal;"></span></h4>
-     <div id="srv-lagu"></div>
+     <div id="drv-status" role="status" style="font-size:13px; margin-bottom:10px; overflow-wrap:anywhere;">Belum terhubung. Penyambungan berlaku sekitar 1 jam, setelah itu cukup tekan Hubungkan lagi.</div>
+     <div id="drv-meter" style="margin-bottom:16px;"></div>
+
+     <h4 style="margin:14px 0 10px;">⬆️ Upload lagu ke Google Drive</h4>
+     <div class="admin-form-group"><label>Judul (kosong = nama file; hanya dipakai bila memilih 1 file)</label><input type="text" id="drv-judul" maxlength="120"></div>
+     <div class="admin-form-group"><label>Artis (kosong = Tidak diketahui)</label><input type="text" id="drv-artis" maxlength="120"></div>
+     <div class="admin-form-group"><label>File lagu (.mp3 .m4a .aac .ogg .opus .wav .flac, maksimal 25 MB per file)</label>
+         <input type="file" id="drv-file" accept=".mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,audio/*" multiple></div>
+     <button type="button" class="btn-submit-comment" id="drv-unggah" onclick="drvUnggah()">⬆️ Upload</button>
+     <div style="height:8px; background:#333; border-radius:4px; margin:10px 0; display:none;" id="drv-bar-wadah"><div id="drv-bar" style="height:100%; width:0; background:#53fc18; border-radius:4px;"></div></div>
+     <div id="drv-pesan" role="status" style="font-size:13px; margin:10px 0 12px; overflow-wrap:anywhere;"></div>
+
+     <h4 style="margin:14px 0 10px;">🔗 Tambah lagu dari link audio langsung</h4>
+     <div class="admin-form-group"><label>Link audio (https, langsung ke file .mp3/.m4a/.ogg dst.)</label><input type="url" id="drv-link" placeholder="https://contoh.com/lagu.mp3"></div>
+     <div class="admin-form-group"><label>Judul</label><input type="text" id="drv-link-judul" maxlength="120"></div>
+     <div class="admin-form-group"><label>Artis</label><input type="text" id="drv-link-artis" maxlength="120"></div>
+     <button type="button" class="btn-edit" id="drv-link-tambah" onclick="drvTambahLink()">➕ Tambah dari link</button>
+     <div style="font-size:11px; color:#999; margin:6px 0 12px; line-height:1.5;">Hanya pakai link dari sumber yang memang boleh disiarkan ulang. Agar pendengar yang masuk di tengah lagu bisa langsung loncat ke detik yang sama, server link itu perlu mendukung "Range"; bila tidak, pendengar tersebut mendengar lagu dari awal.</div>
+
+     <h4 style="margin:18px 0 10px;">📋 Perpustakaan & daftar putar <span id="drv-jumlah" style="color:#999; font-weight:normal;"></span></h4>
+     <div class="admin-form-group"><label>Urutan putar (setelah semua lagu selesai, otomatis mengulang)</label>
+         <select id="drv-urutan" onchange="drvSimpanUrutan()"><option value="urut">➡️ Berurutan sesuai daftar</option><option value="acak">🔀 Acak (urutan acak sama untuk semua pendengar)</option></select></div>
+     <div id="drv-lagu">Memuat...</div>
+
      
      <!-- DAFTAR PUTAR KHUSUS JEDA -->
      <h3 style="margin:34px 0 10px; border-top:1px solid #333; padding-top:20px;">🔔 Daftar Putar Jeda (antar lagu)</h3>
      <div style="background:#222; padding:12px; border-left:4px solid #ff914d; border-radius:6px; font-size:12px; margin-bottom:15px; line-height:1.6;">
-         ℹ️ Terpisah dari daftar putar musik. Berlaku untuk lagu dari <b>upload admin</b> maupun <b>sumber internet</b>. Perubahan di bagian ini <b>langsung tersimpan</b>. Suaranya baru terdengar di siaran setelah server radio dibuat.
+         ℹ️ Terpisah dari daftar putar musik. Berlaku untuk lagu dari <b>upload admin</b> maupun <b>sumber internet</b>. Perubahan di bagian ini <b>langsung tersimpan</b>. Durasi tiap audio diukur otomatis. Audio jeda yang dicentang "pakai" langsung ikut jadwal siaran.
      </div>
      <div class="admin-form-group"><label>Jeda antar lagu</label>
          <select id="jeda-aktif" onchange="simpanSetelanJeda()" disabled><option value="0">⏸️ Tidak aktif (lagu langsung bersambung)</option><option value="1">✅ Aktif</option></select></div>
@@ -3003,7 +3005,6 @@ let offSiap = false;
  function isiFormRadio() {
      const d = radData;
      radEl('rad-aktif').value = d.aktif === true ? '1' : '0';
-     radEl('rad-stream').value = d.streamUrl || '';
      radEl('rad-judul').value = d.judul || '';
      radEl('rad-desk').value = d.deskripsi || '';
      radEl('rad-tipe').value = d.visualTipe === 'video' ? 'video' : 'foto';
@@ -3016,7 +3017,6 @@ let offSiap = false;
  
  function muatRadioAdmin() {
      muatJedaAdmin();
-     srvMuat(true);
      if (radSiap) return;
      radSiap = true;
      radPesan('Memuat pengaturan...');
@@ -3025,7 +3025,7 @@ let offSiap = false;
          isiFormRadio();
          radEl('rad-simpan').disabled = false;
          radPesan('');
-         srvMuat();
+         muatDrvAdmin();
      }).catch(err => {
          radSiap = false;   // boleh dicoba lagi dengan menekan tab Radio
          radPesan('Gagal memuat pengaturan: ' + err.message, '#ff6b6b');
@@ -3077,7 +3077,6 @@ let offSiap = false;
      const aktif = radEl('rad-aktif').value === '1';
      const data = {
          aktif: aktif,
-         streamUrl: radEl('rad-stream').value.trim(),
          judul: radEl('rad-judul').value.trim(),
          deskripsi: radEl('rad-desk').value.trim(),
          visualTipe: radEl('rad-tipe').value,
@@ -3086,9 +3085,7 @@ let offSiap = false;
          offlineFoto: radEl('rad-offline').value.trim(),
          kartuFoto: radEl('rad-kartu').value.trim()
      };
-     const https = /^https:\/\/[^\s"'<>]+$/i;
-     if (data.streamUrl && !https.test(data.streamUrl)) return radPesan('Alamat suara harus diawali https:// dan tanpa spasi.', '#ff6b6b');
-     if (aktif && !data.streamUrl) return radPesan('Isi alamat suara dulu sebelum mengaktifkan siaran.', '#ff6b6b');
+     if (aktif && drvLagu && !drvDaftar().some(t => t.pakai === true && t.dur > 0)) return radPesan('Belum ada lagu di daftar putar. Upload lagu dan centang "Diputar" dulu sebelum mengaktifkan siaran.', '#ff6b6b');
      for (const k of ['visualFoto', 'visualVideo', 'offlineFoto', 'kartuFoto']) {
          if (radAlamat(data[k]) === null) return radPesan('Ada link gambar/video yang tidak sah. Pakai link https://', '#ff6b6b');
      }
@@ -3108,7 +3105,6 @@ let offSiap = false;
              radData = snap.val() || {};
              isiFormRadio();
              radPesan('✅ Pengaturan radio tersimpan.', '#53fc18');
-             srvMuat(true);
          })
          .catch(err => radPesan('Gagal menyimpan: ' + err.message, '#ff6b6b'))
          .finally(() => { tombol.disabled = radUnggah > 0; });
@@ -3146,6 +3142,7 @@ let offSiap = false;
      jedaSiap = true;
      jedaRef().on('value', snap => {
          jedaData = snap.val() || {};
+         lengkapiDurJeda();
          ['jeda-aktif', 'jeda-mode', 'jeda-file', 'jeda-tambah-link'].forEach(id => radEl(id).disabled = false);
          gambarJeda();
      }, err => {
@@ -3230,10 +3227,10 @@ let offSiap = false;
      if (ok) jedaRef('daftar/' + item.id).remove().then(() => jedaPesan('Audio jeda dihapus dari daftar.')).catch(jedaGagal);
  }
  
- function tambahJeda(nama, url) {
+ function tambahJeda(nama, url, dur) {
      const urutan = daftarJeda().reduce((m, x) => Math.max(m, x.urutan || 0), 0) + 1;
      const id = 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-     return jedaRef('daftar/' + id).set({ nama: nama.slice(0, 80), url: url, urutan: urutan, pakai: true }).then(() => {
+     return jedaRef('daftar/' + id).set({ nama: nama.slice(0, 80), url: url, dur: dur, urutan: urutan, pakai: true }).then(() => {
          radEl('jeda-nama').value = '';
          radEl('jeda-link').value = '';
          jedaPesan('✅ Audio jeda ditambahkan. Coba putar di daftar bawah.', '#53fc18');
@@ -3247,7 +3244,8 @@ let offSiap = false;
      if (!nama) return jedaPesan('Isi nama audio dulu.', '#ff6b6b');
      const tombol = radEl('jeda-tambah-link');
      tombol.disabled = true;
-     tambahJeda(nama, url).catch(jedaGagal).finally(() => { tombol.disabled = false; });
+     jedaPesan('Memeriksa link audio...');
+     ukurDurasi(url).then(dur => tambahJeda(nama, url, dur)).catch(err => jedaPesan('Gagal: ' + err.message, '#ff6b6b')).finally(() => { tombol.disabled = false; });
  }
  
  function unggahAudioJeda(input) {
@@ -3262,7 +3260,8 @@ let offSiap = false;
  
      input.disabled = true;
      jedaPesan('Mengupload audio, tunggu sebentar...');
-     user.getIdToken().then(token => fetch('/api/upload', {
+     let durJeda = 0;
+     ukurDurasi(berkas).then(d => { durJeda = d; return user.getIdToken(); }).then(token => fetch('/api/upload', {
          method: 'PUT',
          headers: { 'X-File-Name': encodeURIComponent(berkas.name), 'Authorization': 'Bearer ' + token, 'Content-Type': berkas.type || 'application/octet-stream' },
          body: berkas
@@ -3271,262 +3270,388 @@ let offSiap = false;
          if (!r.ok) throw new Error(teks || ('kode ' + r.status));
          const url = JSON.parse(teks).url;
          if (!url) throw new Error('Respons server tidak dikenali');
-         await tambahJeda(nama, url);
+         await tambahJeda(nama, url, durJeda);
          jedaPesan('✅ Audio jeda terupload. Internet Archive kadang butuh beberapa menit sebelum audionya bisa diputar.', '#53fc18');
      }).catch(err => jedaPesan('Upload gagal: ' + err.message, '#ff6b6b'))
        .finally(() => { input.value = ''; input.disabled = false; });
      }
  
- // ===== SERVER RADIO: perpustakaan lagu, daftar putar, setelan =====
- let srvData = null;        // jawaban terakhir dari /api/state
- let srvEditId = null;      // daftar putar yang sedang diedit
- let srvSibuk = 0;
- let srvPantau = null;
- 
- function srvPesan(teks, warna) { const e = radEl('srv-pesan'); e.textContent = teks; e.style.color = warna || '#bbb'; }
- function srvBase() {
-     try { const u = new URL(radData.streamUrl || ''); return u.protocol === 'https:' ? u.origin : ''; } catch (e) { return ''; }
+ // ===== LAGU RADIO: Google Drive (+ link langsung) =====
+ // Data: radio_tracks/<id> = { src:'drive'|'link', title, artist, dur(detik), size(byte), mime, url (link), pakai, urutan }
+ // Untuk lagu Drive, <id> adalah ID file di Google Drive.
+ const DRV_BATAS_FILE = 25 * 1024 * 1024;
+ const DRV_MIME = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac' };
+ let drvSiap = false;
+ let drvLagu = null;            // isi radio_tracks (null = belum dimuat)
+ let drvToken = '', drvTokenSampai = 0, drvKlien = null, drvKlienId = '';
+ let drvSibuk = 0;
+ let drvOffsetJam = 0;
+ let drvPantau = null;
+
+ function drvPesan(teks, warna) { const e = radEl('drv-pesan'); e.textContent = teks; e.style.color = warna || '#bbb'; }
+ function drvStatus(teks, warna) { const e = radEl('drv-status'); e.textContent = teks; e.style.color = warna || '#bbb'; }
+ function drvRef(sub) { return firebase.database().ref('radio_tracks' + (sub ? '/' + sub : '')); }
+ function drvMB(b) { return b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : (b / 1048576).toFixed(1) + ' MB'; }
+ function drvMenit(d) { d = Math.round(d || 0); return Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0'); }
+
+ function drvDaftar() {
+     const d = drvLagu || {};
+     return Object.keys(d).filter(id => d[id] && typeof d[id] === 'object').map(id => Object.assign({ id: id }, d[id]))
+         .sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id.localeCompare(b.id));
  }
- function srvMenit(d) { d = Math.round(d || 0); return Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0'); }
- 
- // Memanggil server radio dengan login admin (token Firebase)
- function srvApi(metode, jalur, isi) {
-     const base = srvBase();
-     const user = firebase.auth().currentUser;
-     if (!base) return Promise.reject(new Error('Alamat suara belum diisi/disimpan (harus diawali https://).'));
-     if (!user) return Promise.reject(new Error('Sesi admin habis. Muat ulang halaman lalu login lagi.'));
-     return user.getIdToken().then(token => fetch(base + jalur, {
-         method: metode,
-         headers: Object.assign({ 'Authorization': 'Bearer ' + token }, isi ? { 'Content-Type': 'application/json' } : {}),
-         body: isi ? JSON.stringify(isi) : undefined
-     })).then(async r => {
-         const j = await r.json().catch(() => ({}));
-         if (!r.ok) throw new Error(j.error || ('Server menjawab kode ' + r.status));
-         return j;
+
+ // Mengukur lama audio (detik) dari File atau alamat https
+ function ukurDurasi(sumber) {
+     return new Promise((selesai, gagal) => {
+         const a = new Audio();
+         const dariFile = typeof sumber !== 'string';
+         const alamat = dariFile ? URL.createObjectURL(sumber) : sumber;
+         let usai = false;
+         const akhir = (err, nilai) => {
+             if (usai) return; usai = true;
+             clearTimeout(waktu);
+             a.removeAttribute('src'); a.load();
+             if (dariFile) URL.revokeObjectURL(alamat);
+             if (err) gagal(err); else selesai(nilai);
+         };
+         const waktu = setTimeout(() => akhir(new Error('Audio tidak bisa dibaca (waktu habis).')), 20000);
+         a.preload = 'metadata';
+         a.onloadedmetadata = () => (isFinite(a.duration) && a.duration >= 1) ? akhir(null, Math.round(a.duration * 100) / 100) : akhir(new Error('Lama audio tidak terbaca.'));
+         a.onerror = () => akhir(new Error('File/link ini tidak bisa dibaca sebagai audio.'));
+         a.src = alamat;
      });
  }
- 
- function srvMuat(senyap) {
-     const st = radEl('srv-status');
-     if (!srvBase()) {
-         srvData = null;
-         st.style.color = '#ffb27d';
-         st.textContent = 'Server belum terhubung: isi "Alamat suara" di atas (contoh https://namaradio.duckdns.org/stream), tekan Simpan, lalu muat ulang.';
-         gambarServer();
-         return Promise.resolve();
-     }
-     if (!senyap) st.textContent = 'Menghubungi server...';
-     return srvApi('GET', '/api/state').then(d => {
-         srvData = d;
-         if (!srvEditId || !d.playlists.some(p => p.id === srvEditId)) srvEditId = d.playlists.length ? d.playlists[0].id : null;
-         gambarServer();
-         if (!srvPantau) srvPantau = setInterval(() => { if (radEl('tab-radio').offsetParent !== null && !srvSibuk) srvMuat(true); }, 15000);
-     }).catch(err => {
-         srvData = null;
-         st.style.color = '#ff6b6b';
-         st.textContent = 'Tidak bisa terhubung ke server radio: ' + (err.message === 'Failed to fetch'
-             ? 'server tidak menjawab (cek apakah server menyala, alamatnya benar, dan SITE_ORIGINS berisi alamat websitemu).' : err.message);
-         gambarServer();
+
+ function muatDrvAdmin() {
+     if (drvSiap) return;
+     drvSiap = true;
+     radEl('drv-client').value = radData.driveClientId || '';
+     radEl('drv-urutan').value = radData.urutan === 'acak' ? 'acak' : 'urut';
+     firebase.database().ref('.info/serverTimeOffset').on('value', s => { drvOffsetJam = Number(s.val()) || 0; });
+     drvRef().on('value', snap => { drvLagu = snap.val() || {}; gambarDrv(); }, err => {
+         drvSiap = false;
+         radEl('drv-lagu').textContent = 'Gagal memuat daftar lagu: ' + err.message;
+     });
+     drvMuatGIS().catch(() => {});
+     if (!drvPantau) drvPantau = setInterval(drvPerbaruiSedang, 1000);
+ }
+
+ function drvOpsi() {
+     const d = jedaData || {};
+     const jeda = Object.keys(d.daftar || {}).map(id => Object.assign({ id: id }, d.daftar[id]))
+         .filter(j => j && j.pakai === true && j.dur > 0 && /^https:\/\//i.test(j.url || ''))
+         .sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id.localeCompare(b.id));
+     return {
+         epoch: Number(radData.mulai) || 0,
+         urutan: radData.urutan === 'acak' ? 'acak' : 'urut',
+         lagu: drvDaftar().filter(t => t.pakai === true && t.dur > 0),
+         jeda: { aktif: d.aktif === true, mode: d.mode === 'semua' ? 'semua' : 'bergantian', daftar: jeda }
+     };
+ }
+ function drvPerbaruiSedang() {
+     const e = radEl('drv-sedang');
+     if (!e || radEl('tab-radio').offsetParent === null) return;
+     if (!drvLagu) { e.textContent = 'Sedang disiarkan: -'; return; }
+     const x = RadioJadwal.hitung(drvOpsi(), Date.now() + drvOffsetJam);
+     if (!x) { e.textContent = 'Sedang disiarkan: belum ada lagu di daftar putar (atau durasinya belum terbaca).'; return; }
+     const nama = x.jenis === 'lagu' ? '🎵 ' + (x.item.title || 'Tanpa judul') : '🔔 Jeda: ' + (x.item.nama || 'audio jeda');
+     e.textContent = 'Pratinjau jadwal: ' + nama + ' (' + drvMenit(x.offsetMs / 1000) + ' / ' + drvMenit(x.durMs / 1000) + ')' + (radData.aktif === true ? '' : ' | siaran masih NONAKTIF');
+ }
+
+ // ---------- Client ID & sambungan ----------
+ function drvSimpanClient() {
+     const v = radEl('drv-client').value.trim();
+     if (v && !/^[0-9]+-[A-Za-z0-9_]+\.apps\.googleusercontent\.com$/.test(v)) return drvStatus('Client ID tidak sah. Bentuknya angka-huruf.apps.googleusercontent.com', '#ff6b6b');
+     firebase.database().ref('radio_config').update({ driveClientId: v }).then(() => {
+         radData.driveClientId = v; drvKlien = null; drvToken = ''; drvTokenSampai = 0;
+         drvStatus(v ? '✅ Client ID tersimpan. Tekan "Hubungkan Google Drive".' : 'Client ID dikosongkan.', '#53fc18');
+     }).catch(err => drvStatus('Gagal menyimpan: ' + err.message, '#ff6b6b'));
+ }
+
+ function drvMuatGIS() {
+     if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+     return new Promise((ok, gagal) => {
+         let s = document.getElementById('gis-skrip');
+         if (!s) { s = document.createElement('script'); s.id = 'gis-skrip'; s.src = 'https://accounts.google.com/gsi/client'; s.async = true; document.head.appendChild(s); }
+         s.addEventListener('load', () => ok());
+         s.addEventListener('error', () => { s.remove(); gagal(new Error('Skrip login Google gagal dimuat. Cek koneksi atau pemblokir iklan.')); });
+         setTimeout(() => (window.google && google.accounts && google.accounts.oauth2) ? ok() : gagal(new Error('Skrip login Google terlalu lama dimuat.')), 15000);
      });
  }
- 
- function srvTombol(teks, label, kelas, aksi, mati) {
-     const b = tombolJeda(teks, label, kelas, aksi, mati);
-     return b;
+
+ // Meminta izin (popup Google). Harus dipanggil dari klik tombol.
+ function drvMinta() {
+     const id = (radEl('drv-client').value.trim() || radData.driveClientId || '');
+     if (!id) return Promise.reject(new Error('Isi dan simpan Client ID dulu.'));
+     return drvMuatGIS().then(() => new Promise((ok, gagal) => {
+         if (!drvKlien || drvKlienId !== id) {
+             drvKlienId = id;
+             drvKlien = google.accounts.oauth2.initTokenClient({
+                 client_id: id,
+                 scope: 'https://www.googleapis.com/auth/drive.file',
+                 callback: () => {}
+             });
+         }
+         drvKlien.callback = r => {
+             if (r && r.access_token) {
+                 drvToken = r.access_token;
+                 drvTokenSampai = Date.now() + (Number(r.expires_in) || 3600) * 1000 - 60000;
+                 ok(drvToken);
+             } else gagal(new Error((r && (r.error_description || r.error)) || 'Izin Google Drive tidak diberikan.'));
+         };
+         drvKlien.error_callback = e => gagal(new Error(e && e.type === 'popup_closed' ? 'Jendela izin ditutup sebelum selesai.' : 'Gagal membuka jendela izin Google (popup mungkin diblokir).'));
+         drvKlien.requestAccessToken({ prompt: '' });
+     }));
  }
- 
- function srvJalankan(janji, sukses) {
-     srvSibuk++;
-     return janji.then(() => { if (sukses) srvPesan(sukses, '#53fc18'); return srvMuat(true); })
-         .catch(err => srvPesan('Gagal: ' + err.message, '#ff6b6b'))
-         .finally(() => { srvSibuk--; });
+ function drvPastikan() { return (drvToken && Date.now() < drvTokenSampai) ? Promise.resolve(drvToken) : drvMinta(); }
+
+ function drvHubungkan() {
+     drvStatus('Membuka jendela izin Google...');
+     drvMinta().then(() => { drvStatus('✅ Terhubung ke Google Drive.', '#53fc18'); return drvMeter(); })
+         .catch(err => drvStatus('Gagal terhubung: ' + err.message, '#ff6b6b'));
  }
- 
- function gambarServer() {
-     const d = srvData, ada = !!d;
-     ['srv-mode', 'srv-pl', 'srv-order', 'srv-file', 'srv-unggah', 'srv-lewati'].forEach(id => { radEl(id).disabled = !ada; });
-     const st = radEl('srv-status');
-     if (ada) {
-         st.style.color = '#53fc18';
-         st.textContent = '✅ Terhubung. ' + (d.now ? 'Sedang diputar: ' + d.now.judul + ' — ' + d.now.artis + '. ' : 'Belum ada yang diputar. ')
-             + 'Pendengar: ' + d.listeners + '.' + (d.firebase ? '' : ' ⚠️ Server belum bisa menulis ke Firebase (Sedang Diputar tidak muncul di website).');
-     }
-     const lagu = ada ? d.songs : [];
-     const daftar = ada ? d.playlists : [];
-     radEl('srv-jumlah').textContent = ada ? '(' + lagu.length + ' lagu)' : '';
-     radEl('srv-order').value = ada && d.settings.order === 'acak' ? 'acak' : 'urut';
- 
-     const pl = radEl('srv-pl'); pl.length = 1;
-     daftar.forEach(p => pl.add(new Option('📋 ' + p.name + ' (' + p.items.length + ' lagu)', p.id)));
-     pl.value = ada && d.settings.playlist && daftar.some(p => p.id === d.settings.playlist) ? d.settings.playlist : '';
- 
-     const ed = radEl('srv-edit-pl'); ed.length = 0;
-     daftar.forEach(p => ed.add(new Option(p.name, p.id)));
-     if (!daftar.length) ed.add(new Option('(belum ada daftar putar)', ''));
-     ed.value = srvEditId || '';
- 
-     gambarEditor(lagu, daftar);
-     const wadah = radEl('srv-lagu'); wadah.textContent = '';
-     if (!lagu.length) {
-         const p = document.createElement('p'); p.style.cssText = 'color:#bbb; font-size:13px;';
-         p.textContent = ada ? 'Belum ada lagu. Upload lagu di atas.' : '-';
-         wadah.appendChild(p);
-         return;
-     }
-     lagu.forEach(l => {
-         const kartu = document.createElement('div');
-         kartu.className = 'list-item';
-         kartu.style.cssText = 'flex-direction:column; align-items:stretch; gap:8px;';
-         const judul = document.createElement('div');
-         judul.style.cssText = 'font-size:13px; font-weight:bold; overflow-wrap:anywhere;';
-         judul.textContent = l.title + ' — ' + l.artist + ' (' + srvMenit(l.duration) + ')';
-         const baris = document.createElement('div');
-         baris.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap;';
-         baris.append(
-             srvTombol('✏️ Ubah judul/artis', 'Ubah judul dan artis', 'btn-edit', () => srvUbahLagu(l)),
-             srvTombol('🗑️ Hapus file', 'Hapus lagu dari server', 'btn-delete', () => srvHapusLagu(l))
-         );
-         kartu.append(judul, baris);
-         wadah.appendChild(kartu);
-     });
- }
- 
- function gambarEditor(lagu, daftar) {
-     const wadah = radEl('srv-editor'); wadah.textContent = '';
-     const p = daftar.find(x => x.id === srvEditId);
-     if (!p) return;
-     const peta = {}; lagu.forEach(l => { peta[l.id] = l; });
-     const atas = document.createElement('div');
-     atas.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;';
-     atas.append(
-         srvTombol('✏️ Ubah nama', 'Ubah nama daftar putar', 'btn-edit', () => srvUbahNama(p)),
-         srvTombol('🗑️ Hapus daftar (lagu tetap aman)', 'Hapus daftar putar saja', 'btn-delete', () => srvHapusDaftar(p))
-     );
-     wadah.appendChild(atas);
- 
-     const judul = document.createElement('div');
-     judul.style.cssText = 'font-size:12px; color:#ff914d; font-weight:bold; margin-bottom:6px;';
-     judul.textContent = 'Isi "' + p.name + '" (urutan putar)';
-     wadah.appendChild(judul);
-     if (!p.items.length) {
-         const k = document.createElement('p'); k.style.cssText = 'color:#bbb; font-size:13px;'; k.textContent = 'Masih kosong. Tambahkan lagu di bawah.';
-         wadah.appendChild(k);
-     }
-     p.items.forEach((id, i) => {
-         const l = peta[id]; if (!l) return;
-         const baris = document.createElement('div');
-         baris.className = 'list-item';
-         baris.style.cssText = 'flex-direction:column; align-items:stretch; gap:8px;';
-         const t = document.createElement('div');
-         t.style.cssText = 'font-size:13px; overflow-wrap:anywhere;';
-         t.textContent = (i + 1) + '. ' + l.title + ' — ' + l.artist;
-         const b = document.createElement('div');
-         b.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap;';
-         b.append(
-             srvTombol('⬆️', 'Naikkan', 'btn-edit', () => srvSimpanItem(p, geserArr(p.items, i, -1)), i === 0),
-             srvTombol('⬇️', 'Turunkan', 'btn-edit', () => srvSimpanItem(p, geserArr(p.items, i, 1)), i === p.items.length - 1),
-             srvTombol('➖ Keluarkan dari daftar', 'Keluarkan dari daftar putar tanpa menghapus file', 'btn-edit', () => srvSimpanItem(p, p.items.filter((_, k) => k !== i)))
-         );
-         baris.append(t, b);
-         wadah.appendChild(baris);
-     });
- 
-     const belum = lagu.filter(l => !p.items.includes(l.id));
-     const tambah = document.createElement('div');
-     tambah.className = 'admin-form-group'; tambah.style.marginTop = '12px';
-     const lab = document.createElement('label'); lab.textContent = 'Tambah lagu ke daftar ini';
-     const sel = document.createElement('select');
-     sel.add(new Option(belum.length ? '-- pilih lagu --' : '(semua lagu sudah masuk)', ''));
-     belum.forEach(l => sel.add(new Option(l.title + ' — ' + l.artist, l.id)));
-     sel.disabled = !belum.length;
-     sel.onchange = () => { if (sel.value) srvSimpanItem(p, p.items.concat(sel.value)); };
-     const semua = srvTombol('➕ Tambah semua lagu yang belum masuk', 'Tambah semua', 'btn-edit', () => srvSimpanItem(p, p.items.concat(belum.map(l => l.id))), !belum.length);
-     tambah.append(lab, sel, semua);
-     wadah.appendChild(tambah);
- }
- function geserArr(arr, i, arah) {
-     const baru = arr.slice(), j = i + arah;
-     if (j < 0 || j >= baru.length) return baru;
-     const t = baru[i]; baru[i] = baru[j]; baru[j] = t;
-     return baru;
- }
- 
- function srvGantiEdit() { srvEditId = radEl('srv-edit-pl').value || null; if (srvData) gambarServer(); }
- function srvSimpanItem(p, items) { srvJalankan(srvApi('PUT', '/api/playlists/' + p.id, { items: items })); }
- function srvSimpanSetelan() {
-     if (!srvData) return;
-     srvJalankan(srvApi('PUT', '/api/settings', { playlist: radEl('srv-pl').value || null, order: radEl('srv-order').value }), '✅ Setelan tersimpan. Berlaku mulai lagu berikutnya.');
- }
- function srvLewati() { srvJalankan(srvApi('POST', '/api/skip'), '✅ Lagu dilewati.'); }
- function srvBuatDaftar() {
-     if (!srvData) return srvPesan('Server belum terhubung.', '#ff6b6b');
-     tampilInput('Nama daftar putar baru:', '', { judul: 'Buat daftar putar', placeholder: 'Contoh: Lagu hari ini', simpan: 'Buat' }).then(nama => {
-         if (nama === null || !nama.trim()) return;
-         srvSibuk++;
-         srvApi('POST', '/api/playlists', { name: nama.trim() }).then(p => { srvEditId = p.id; srvPesan('✅ Daftar putar dibuat.', '#53fc18'); return srvMuat(true); })
-             .catch(err => srvPesan('Gagal: ' + err.message, '#ff6b6b')).finally(() => { srvSibuk--; });
-     });
- }
- function srvUbahNama(p) {
-     tampilInput('Nama baru:', p.name, { judul: 'Ubah nama daftar putar' }).then(nama => {
-         if (nama === null || !nama.trim()) return;
-         srvJalankan(srvApi('PUT', '/api/playlists/' + p.id, { name: nama.trim() }));
-     });
- }
- function srvHapusDaftar(p) {
-     tampilKonfirmasi('Hapus daftar putar "' + p.name + '"? File lagunya TIDAK ikut terhapus.', { judul: 'Hapus daftar putar', ya: 'Hapus', bahaya: true }).then(ok => {
-         if (ok) srvJalankan(srvApi('DELETE', '/api/playlists/' + p.id), '✅ Daftar putar dihapus.');
-     });
- }
- function srvUbahLagu(l) {
-     tampilInput('Judul lagu:', l.title, { judul: 'Ubah judul' }).then(judul => {
-         if (judul === null) return;
-         return tampilInput('Nama artis:', l.artist, { judul: 'Ubah artis' }).then(artis => {
-             if (artis === null) return;
-             srvJalankan(srvApi('PUT', '/api/songs/' + l.id, { title: judul, artist: artis }), '✅ Tersimpan.');
+
+ function drvApi(url, opsi) {
+     return drvPastikan().then(token => fetch(url, Object.assign({}, opsi, { headers: Object.assign({ 'Authorization': 'Bearer ' + token }, (opsi && opsi.headers) || {}) })))
+         .then(async r => {
+             if (r.status === 401) { drvToken = ''; drvTokenSampai = 0; throw new Error('Sambungan Drive habis. Tekan "Hubungkan Google Drive" lagi.'); }
+             if (!r.ok) {
+                 const j = await r.json().catch(() => ({}));
+                 const e = new Error((j.error && j.error.message) || ('Google Drive menjawab kode ' + r.status));
+                 e.kode = r.status; throw e;
+             }
+             return r.status === 204 ? null : r.json().catch(() => null);
          });
-     });
  }
- function srvHapusLagu(l) {
-     tampilKonfirmasi('Hapus file "' + l.title + '" dari server? Lagu juga hilang dari semua daftar putar. Ini tidak bisa dibatalkan.', { judul: 'Hapus lagu', ya: 'Hapus', bahaya: true }).then(ok => {
-         if (ok) srvJalankan(srvApi('DELETE', '/api/songs/' + l.id), '✅ Lagu dihapus.');
-     });
+
+ // ---------- Meter penyimpanan ----------
+ function drvTotalLagu() {
+     return drvDaftar().filter(t => t.src === 'drive').reduce((s, t) => s + (Number(t.size) || 0), 0);
  }
- 
- function srvUnggah() {
-     const berkas = radEl('srv-file').files[0];
-     const base = srvBase(), user = firebase.auth().currentUser;
-     if (!base || !srvData) return srvPesan('Server belum terhubung.', '#ff6b6b');
-     if (!user) return srvPesan('Sesi admin habis. Muat ulang halaman lalu login lagi.', '#ff6b6b');
-     if (!berkas) return srvPesan('Pilih file lagu dulu.', '#ff6b6b');
-     const batas = srvData.maxUploadMB || 80;
-     if (berkas.size > batas * 1024 * 1024) return srvPesan('Ukuran file melebihi ' + batas + ' MB.', '#ff6b6b');
-     const form = new FormData();
-     form.append('file', berkas);
-     form.append('title', radEl('srv-judul').value.trim());
-     form.append('artist', radEl('srv-artis').value.trim());
-     const tombol = radEl('srv-unggah'), wadah = radEl('srv-bar-wadah'), bar = radEl('srv-bar');
-     tombol.disabled = true; srvSibuk++;
-     wadah.style.display = 'block'; bar.style.width = '0%'; srvPesan('Mengupload...');
-     user.getIdToken().then(token => new Promise((ok, gagal) => {
+ let drvKuota = null;
+ function drvMeter() {
+     return drvApi('https://www.googleapis.com/drive/v3/about?fields=storageQuota').then(d => {
+         drvKuota = (d && d.storageQuota) || null;
+         gambarMeterDrv();
+     }).catch(err => { drvKuota = null; gambarMeterDrv(err.message); });
+ }
+ function gambarMeterDrv(galat) {
+     const w = radEl('drv-meter'); w.textContent = '';
+     const pakaiRadio = drvTotalLagu();
+     const baris = document.createElement('div'); baris.style.cssText = 'font-size:12px; color:#bbb; margin-bottom:6px; line-height:1.6;';
+     const q = drvKuota, batas = q && Number(q.limit), terpakai = q && Number(q.usage);
+     if (batas > 0 && isFinite(terpakai)) {
+         const persen = Math.min(100, terpakai / batas * 100);
+         baris.textContent = '☁️ Google Drive: ' + drvMB(terpakai) + ' dari ' + drvMB(batas) + ' terpakai (' + persen.toFixed(1) + '%, seluruh isi akun Google ini). Lagu radio: ' + drvMB(pakaiRadio) + '.';
+         const bar = document.createElement('div'); bar.style.cssText = 'height:10px; background:#333; border-radius:5px; overflow:hidden;';
+         const isi = document.createElement('div'); isi.style.cssText = 'height:100%; width:' + persen + '%; background:' + (persen >= 95 ? '#ff4d4d' : persen >= 80 ? '#ff914d' : '#53fc18') + ';';
+         bar.appendChild(isi); w.append(baris, bar);
+         if (persen >= 80) { const p = document.createElement('div'); p.style.cssText = 'font-size:12px; color:#ffb27d; margin-top:6px;'; p.textContent = persen >= 95 ? '⚠️ Drive hampir penuh. Hapus lagu yang tidak dipakai di daftar bawah.' : 'Penyimpanan Drive mulai penuh.'; w.appendChild(p); }
+     } else {
+         baris.textContent = '☁️ Lagu radio di Drive: ' + drvMB(pakaiRadio) + (galat ? ' (kapasitas Drive tidak terbaca: ' + galat + ')' : q ? ' (akun ini tanpa batas kapasitas yang terbaca).' : ' (hubungkan Drive untuk melihat kapasitas total).');
+         w.appendChild(baris);
+     }
+ }
+
+ // ---------- Folder "LUVIA RADIO" ----------
+ function drvFolder() {
+     const sudah = radData.driveFolderId;
+     const buat = () => drvApi('https://www.googleapis.com/drive/v3/files?fields=id', {
+         method: 'POST', headers: { 'Content-Type': 'application/json' },
+         body: JSON.stringify({ name: 'LUVIA RADIO', mimeType: 'application/vnd.google-apps.folder' })
+     }).then(f => firebase.database().ref('radio_config').update({ driveFolderId: f.id }).then(() => { radData.driveFolderId = f.id; return f.id; }));
+     if (!sudah) return buat();
+     return drvApi('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(sudah) + '?fields=id,trashed')
+         .then(f => (f && !f.trashed) ? f.id : buat())
+         .catch(err => (err.kode === 404 ? buat() : Promise.reject(err)));
+ }
+
+ // ---------- Upload ----------
+ function drvKirim(berkas, mime, folderId, judulBerkas, bar) {
+     return drvPastikan().then(token => new Promise((ok, gagal) => {
+         const batas = 'luvia' + Date.now().toString(36);
+         const meta = JSON.stringify({ name: judulBerkas, parents: [folderId], mimeType: mime });
+         const badan = new Blob(['--' + batas + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--' + batas + '\r\nContent-Type: ' + mime + '\r\n\r\n', berkas, '\r\n--' + batas + '--']);
          const xhr = new XMLHttpRequest();
-         xhr.open('POST', base + '/api/songs');
+         xhr.open('POST', 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,size,mimeType');
          xhr.setRequestHeader('Authorization', 'Bearer ' + token);
-         xhr.upload.onprogress = e => { if (e.lengthComputable) bar.style.width = Math.round(e.loaded / e.total * 100) + '%'; };
+         xhr.setRequestHeader('Content-Type', 'multipart/related; boundary=' + batas);
+         xhr.upload.onprogress = e => { if (e.lengthComputable) bar.style.width = (e.loaded / e.total * 100) + '%'; };
          xhr.onload = () => {
              let j = {}; try { j = JSON.parse(xhr.responseText); } catch (e) {}
-             if (xhr.status >= 200 && xhr.status < 300) ok(j); else gagal(new Error(j.error || ('Server menjawab kode ' + xhr.status)));
+             if (xhr.status === 401) { drvToken = ''; drvTokenSampai = 0; return gagal(new Error('Sambungan Drive habis. Tekan "Hubungkan Google Drive" lagi.')); }
+             if (xhr.status >= 200 && xhr.status < 300 && j.id) ok(j);
+             else gagal(new Error((j.error && j.error.message) || ('Google Drive menjawab kode ' + xhr.status)));
          };
-         xhr.onerror = () => gagal(new Error('Koneksi ke server terputus.'));
-         xhr.send(form);
-     })).then(l => {
-         radEl('srv-file').value = ''; radEl('srv-judul').value = ''; radEl('srv-artis').value = '';
-         srvPesan('✅ "' + l.title + '" terupload.', '#53fc18');
-         return srvMuat(true);
-     }).catch(err => srvPesan('Upload gagal: ' + err.message, '#ff6b6b'))
-       .finally(() => { srvSibuk--; wadah.style.display = 'none'; tombol.disabled = !srvData; });
-    }
+         xhr.onerror = () => gagal(new Error('Koneksi ke Google Drive terputus.'));
+         xhr.send(badan);
+     }));
  }
+ function drvHapusDrive(id) {
+     return drvApi('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id), { method: 'DELETE' })
+         .catch(err => { if (err.kode !== 404) throw err; });
+ }
+
+ async function drvUnggahSatu(berkas, judul, artis, bar) {
+     const ext = (berkas.name.split('.').pop() || '').toLowerCase();
+     if (!DRV_MIME[ext]) throw new Error('Format ".' + ext + '" tidak didukung.');
+     if (berkas.size > DRV_BATAS_FILE) throw new Error('Ukuran maksimal 25 MB per lagu (file ini ' + drvMB(berkas.size) + ').');
+     if (berkas.size < 1024) throw new Error('File terlalu kecil/rusak.');
+     const mime = DRV_MIME[ext];
+     const dur = await ukurDurasi(berkas);
+     await drvPastikan();
+     await drvMeter();
+     const q = drvKuota, batas = q && Number(q.limit), terpakai = q && Number(q.usage);
+     if (batas > 0 && isFinite(terpakai) && terpakai + berkas.size > batas - 50 * 1048576) {
+         throw new Error('Penyimpanan Drive hampir penuh (sisa ' + drvMB(Math.max(0, batas - terpakai)) + '). Hapus lagu lama dulu di daftar bawah.');
+     }
+     const folder = await drvFolder();
+     const f = await drvKirim(berkas, mime, folder, berkas.name.replace(/[\r\n]/g, ' ').slice(0, 150), bar);
+     try {
+         await drvApi('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.id) + '/permissions?fields=id', {
+             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'reader', type: 'anyone' })
+         });
+         const urutan = drvDaftar().reduce((m, x) => Math.max(m, x.urutan || 0), 0) + 1;
+         await drvRef(f.id).set({
+             src: 'drive', title: judul.slice(0, 120), artist: (artis || 'Tidak diketahui').slice(0, 120), dur: dur,
+             size: Number(f.size) || berkas.size, mime: mime, pakai: true, urutan: urutan,
+             tambah: firebase.database.ServerValue.TIMESTAMP
+         });
+     } catch (err) {
+         await drvHapusDrive(f.id).catch(() => {});      // jangan tinggalkan file yatim di Drive
+         throw err;
+     }
+ }
+
+ async function drvUnggah() {
+     const input = radEl('drv-file'), berkas = Array.from(input.files || []);
+     if (!berkas.length) return drvPesan('Pilih file lagu dulu.', '#ff6b6b');
+     if (!radData.driveClientId) return drvPesan('Isi dan simpan Client ID dulu (lihat PANDUAN).', '#ff6b6b');
+     if (!drvLagu) return drvPesan('Daftar lagu belum selesai dimuat. Tunggu sebentar.', '#ff6b6b');
+     const tombol = radEl('drv-unggah'), wadah = radEl('drv-bar-wadah'), bar = radEl('drv-bar');
+     tombol.disabled = true; drvSibuk++; wadah.style.display = 'block';
+     let sukses = 0; const gagal = [];
+     try {
+         await drvPastikan();                              // popup izin muncul dari klik tombol ini
+         for (let i = 0; i < berkas.length; i++) {
+             const b = berkas[i];
+             drvPesan('Mengupload ' + (i + 1) + ' dari ' + berkas.length + ': ' + b.name + ' ...');
+             bar.style.width = '0%';
+             const judul = (berkas.length === 1 && radEl('drv-judul').value.trim()) || b.name.replace(/\.[^.]+$/, '');
+             try { await drvUnggahSatu(b, judul, radEl('drv-artis').value.trim(), bar); sukses++; }
+             catch (err) { gagal.push(b.name + ': ' + err.message); }
+         }
+     } catch (err) { gagal.push(err.message); }
+     input.value = ''; if (sukses) { radEl('drv-judul').value = ''; }
+     wadah.style.display = 'none'; tombol.disabled = false; drvSibuk--;
+     drvMeter();
+     drvPesan((sukses ? '✅ ' + sukses + ' lagu terupload dan masuk daftar putar. ' : '') + (gagal.length ? '⚠️ Gagal: ' + gagal.join(' | ') : ''), gagal.length ? '#ffb27d' : '#53fc18');
+ }
+
+ // ---------- Link langsung ----------
+ async function drvTambahLink() {
+     const url = radEl('drv-link').value.trim(), judul = radEl('drv-link-judul').value.trim();
+     if (!/^https:\/\/[^\s"'<>]+$/i.test(url)) return drvPesan('Link harus diawali https:// dan tanpa spasi.', '#ff6b6b');
+     if (!judul) return drvPesan('Isi judul lagu dulu.', '#ff6b6b');
+     if (!drvLagu) return drvPesan('Daftar lagu belum selesai dimuat. Tunggu sebentar.', '#ff6b6b');
+     const tombol = radEl('drv-link-tambah'); tombol.disabled = true;
+     drvPesan('Memeriksa link audio...');
+     try {
+         const dur = await ukurDurasi(url);
+         const id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+         const urutan = drvDaftar().reduce((m, x) => Math.max(m, x.urutan || 0), 0) + 1;
+         let host = ''; try { host = new URL(url).hostname; } catch (e) {}
+         await drvRef(id).set({ src: 'link', url: url, title: judul.slice(0, 120), artist: (radEl('drv-link-artis').value.trim() || 'Tidak diketahui').slice(0, 120), dur: dur, sumber: host, pakai: true, urutan: urutan, tambah: firebase.database.ServerValue.TIMESTAMP });
+         radEl('drv-link').value = ''; radEl('drv-link-judul').value = ''; radEl('drv-link-artis').value = '';
+         drvPesan('✅ Lagu dari link ditambahkan (' + drvMenit(dur) + ').', '#53fc18');
+     } catch (err) { drvPesan('Gagal: ' + err.message, '#ff6b6b'); }
+     tombol.disabled = false;
+ }
+
+ // ---------- Daftar, urutan, edit, hapus ----------
+ function drvSimpanUrutan() {
+     const v = radEl('drv-urutan').value === 'acak' ? 'acak' : 'urut';
+     firebase.database().ref('radio_config').update({ urutan: v }).then(() => { radData.urutan = v; drvPesan('✅ Urutan putar tersimpan.', '#53fc18'); })
+         .catch(err => drvPesan('Gagal menyimpan: ' + err.message, '#ff6b6b'));
+ }
+ function drvGeser(id, arah) {
+     const l = drvDaftar(), i = l.findIndex(x => x.id === id), j = i + arah;
+     if (i < 0 || j < 0 || j >= l.length) return;
+     const t = l[i]; l[i] = l[j]; l[j] = t;
+     const u = {}; l.forEach((x, n) => { u[x.id + '/urutan'] = n + 1; });
+     drvRef().update(u).catch(err => drvPesan('Gagal memindah: ' + err.message, '#ff6b6b'));
+ }
+ function drvUbahPakai(id, nilai) {
+     drvRef(id + '/pakai').set(!!nilai).catch(err => drvPesan('Gagal menyimpan: ' + err.message, '#ff6b6b'));
+ }
+ function drvSunting(t) {
+     const judul = prompt('Judul lagu:', t.title || '');
+     if (judul === null) return;
+     const artis = prompt('Artis:', t.artist || '');
+     if (artis === null) return;
+     if (!judul.trim()) return drvPesan('Judul tidak boleh kosong.', '#ff6b6b');
+     drvRef(t.id).update({ title: judul.trim().slice(0, 120), artist: (artis.trim() || 'Tidak diketahui').slice(0, 120) })
+         .then(() => drvPesan('✅ Tersimpan.', '#53fc18')).catch(err => drvPesan('Gagal menyimpan: ' + err.message, '#ff6b6b'));
+ }
+ async function drvHapus(t) {
+     const drive = t.src === 'drive';
+     const ok = await tampilKonfirmasi('Hapus "' + (t.title || 'lagu ini') + '" selamanya? ' + (drive ? 'File di Google Drive juga dihapus. ' : 'Hanya dihapus dari daftar (file di situs lain tidak tersentuh). ') + 'Untuk sekadar tidak memutarnya, cukup hilangkan centang "Diputar".', { judul: 'Hapus lagu', ya: 'Hapus', bahaya: true });
+     if (!ok) return;
+     drvSibuk++;
+     try {
+         if (drive) { drvPesan('Menghapus dari Google Drive...'); await drvHapusDrive(t.id); }
+         await drvRef(t.id).remove();
+         drvPesan('✅ Lagu dihapus.', '#53fc18');
+         if (drive && drvToken) drvMeter();
+     } catch (err) { drvPesan('Gagal menghapus: ' + err.message + (drive ? ' (lagu tidak dihapus dari daftar)' : ''), '#ff6b6b'); }
+     drvSibuk--;
+ }
+
+ function gambarDrv() {
+     const w = radEl('drv-lagu'); w.textContent = '';
+     const l = drvDaftar();
+     const aktif = l.filter(t => t.pakai === true).length;
+     radEl('drv-jumlah').textContent = l.length ? '(' + aktif + ' diputar dari ' + l.length + ' lagu)' : '';
+     gambarMeterDrv();
+     if (!l.length) { w.textContent = 'Belum ada lagu. Upload lagu di atas.'; w.style.color = '#bbb'; w.style.fontSize = '13px'; return; }
+     l.forEach((t, i) => {
+         const kartu = document.createElement('div');
+         kartu.className = 'list-item'; kartu.style.cssText = 'flex-direction:column; align-items:stretch; gap:8px;';
+         const atas = document.createElement('div'); atas.style.cssText = 'display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:space-between;';
+         const info = document.createElement('div'); info.style.cssText = 'min-width:0; overflow-wrap:anywhere; font-size:13px;';
+         const judul = document.createElement('strong'); judul.textContent = (i + 1) + '. ' + (t.title || 'Tanpa judul');
+         const rinci = document.createElement('div'); rinci.style.cssText = 'color:#999; font-size:11px; margin-top:2px;';
+         rinci.textContent = (t.artist || '') + ' • ' + drvMenit(t.dur) + (t.size ? ' • ' + drvMB(t.size) : '') + ' • ' + (t.src === 'drive' ? '☁️ Drive' : '🔗 ' + (t.sumber || 'link')) + (t.dur > 0 ? '' : ' • ⚠️ durasi belum terbaca');
+         info.append(judul, rinci);
+         const label = document.createElement('label'); label.style.cssText = 'display:flex; gap:6px; align-items:center; font-size:12px; cursor:pointer; white-space:nowrap;';
+         const cek = document.createElement('input'); cek.type = 'checkbox'; cek.checked = t.pakai === true;
+         cek.onchange = () => drvUbahPakai(t.id, cek.checked);
+         label.append(cek, document.createTextNode('Diputar'));
+         atas.append(info, label);
+         const aksi = document.createElement('div'); aksi.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap;';
+         aksi.append(
+             tombolJeda('▲', 'Naikkan', 'btn-edit', () => drvGeser(t.id, -1), i === 0),
+             tombolJeda('▼', 'Turunkan', 'btn-edit', () => drvGeser(t.id, 1), i === l.length - 1),
+             tombolJeda('✏️', 'Ubah judul/artis', 'btn-edit', () => drvSunting(t)),
+             tombolJeda('🗑️', 'Hapus lagu', 'btn-edit', () => drvHapus(t))
+         );
+         kartu.append(atas, aksi);
+         w.appendChild(kartu);
+     });
+ }
+
+ // ===== (bagian lama "Server Radio" sudah tidak dipakai) =====
+
+ // Audio jeda lama belum punya durasi: ukur otomatis sekali lalu simpan
+ const jedaDiukur = {};
+ function lengkapiDurJeda() {
+     daftarJeda().forEach(j => {
+         if (j.dur > 0 || jedaDiukur[j.id] || !/^https:\/\//i.test(j.url || '')) return;
+         jedaDiukur[j.id] = true;
+         ukurDurasi(j.url).then(d => jedaRef('daftar/' + j.id + '/dur').set(d)).catch(() => {});
+     });
+ }
+
 
 function muatOfflineVideo() {
     const kunci = sessionStorage.getItem('luvia_upload_key');
