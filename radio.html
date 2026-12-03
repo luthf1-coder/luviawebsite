@@ -111,6 +111,7 @@
     </footer>
 
     <script src="videos-data.js"></script>
+    <script src="radio-jadwal.js"></script>
     <script src="analytics-tracker.js"></script>
 
 <script>
@@ -120,11 +121,16 @@
     const db = firebase.database();
 
     let cfg = null;            // radio_config
-    let lagu = null;           // radio_now
+    let tracks = null;         // radio_tracks (lagu)
+    let jedaCfg = null;        // radio_jeda (audio jeda)
+    let lagu = null;           // lagu yang sedang berbunyi (untuk tampilan)
     let online = false;
     let ingin = false;         // pendengar ingin audio berbunyi
-    let urlAktif = '';
-    let timerSambung = null, timerMacet = null, percobaan = 0;
+    let offsetJam = 0;         // selisih jam HP dengan jam server Firebase
+    let kunciAktif = '';       // item jadwal yang sedang dimuat
+    let kunciRiwayat = '';
+    let gagalKunci = '', gagalJumlah = 0;
+    let timerCoba = null;
 
     // ---------- BANTUAN ----------
     // Hanya https, IMG:kunci, atau file di dalam website sendiri
@@ -205,59 +211,107 @@
         ['seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack'].forEach(a => pasang(a, null));
     }
 
-    // ---------- PEMUTAR ----------
-    function bersihkanTimer() { clearTimeout(timerSambung); clearTimeout(timerMacet); timerSambung = timerMacet = null; }
+    // ---------- JADWAL SIARAN ----------
+    // Semua pendengar menghitung lagu & detik yang sama dari jam server, jadi terdengar bersamaan.
+    function jamServer() { return Date.now() + offsetJam; }
+    function urut(a, b) { return (a.urutan || 0) - (b.urutan || 0) || String(a.id).localeCompare(String(b.id)); }
+    function alamatLagu(t) {
+        if (t.src === 'drive') return /^[A-Za-z0-9_-]{10,100}$/.test(t.id) ? '/api/audio?id=' + encodeURIComponent(t.id) : '';
+        return /^https:\/\/[^\s"'<>]+$/i.test(t.url || '') ? t.url : '';
+    }
+    function opsiJadwal() {
+        const c = cfg || {}, tr = tracks || {}, jd = jedaCfg || {};
+        const daftarLagu = Object.keys(tr).map(id => Object.assign({ id: id }, tr[id]))
+            .filter(t => t && t.pakai === true && t.dur > 0 && alamatLagu(t)).sort(urut);
+        const daftarJeda = Object.keys(jd.daftar || {}).map(id => Object.assign({ id: id }, jd.daftar[id]))
+            .filter(j => j && j.pakai === true && j.dur > 0 && /^https:\/\/[^\s"'<>]+$/i.test(j.url || '')).sort(urut);
+        return {
+            epoch: Number(c.mulai) || 0,
+            urutan: c.urutan === 'acak' ? 'acak' : 'urut',
+            lagu: daftarLagu,
+            jeda: { aktif: jd.aktif === true, mode: jd.mode === 'semua' ? 'semua' : 'bergantian', daftar: daftarJeda }
+        };
+    }
+    function adaLagu() { return !!RadioJadwal.hitung(opsiJadwal(), jamServer()); }
 
-    // Selalu membuat koneksi baru, sehingga pendengar masuk di posisi siaran saat ini
-    function sambung() {
-        bersihkanTimer();
-        if (!ingin || !online) return;
-        urlAktif = cfg.streamUrl;
-        audio.src = urlAktif + (urlAktif.indexOf('?') === -1 ? '?' : '&') + '_=' + Date.now();
-        ket('Menghubungkan ke siaran...');
-        pantauMacet();
+    function bersihkanTimer() { clearTimeout(timerCoba); timerCoba = null; }
+
+    // Memuat item jadwal dan langsung loncat ke detik yang sedang berlangsung
+    function muatItem(x) {
+        const url = x.jenis === 'lagu' ? alamatLagu(x.item) : x.item.url;
+        kunciAktif = x.kunci + '|' + url;
+        lagu = x.jenis === 'lagu' ? { title: x.item.title, artist: x.item.artist, cover: x.item.cover, link: x.item.link, source: x.item.sumber } : null;
+        gambarLagu();
+        ket(x.jenis === 'lagu' ? 'Menghubungkan ke siaran...' : 'Siaran berlanjut sebentar lagi...');
+        const aturAwal = () => {
+            audio.removeEventListener('loadedmetadata', aturAwal);
+            const t = (jamServer() - x.mulai) / 1000;
+            if (t > 0.5 && isFinite(audio.duration) && t < audio.duration - 0.2) { try { audio.currentTime = t; } catch (e) {} }
+        };
+        audio.addEventListener('loadedmetadata', aturAwal);
+        audio.src = url;
         const p = audio.play();
         if (p) p.catch(err => {
             if (!ingin || (err && err.name === 'AbortError')) return;
             if (err && err.name === 'NotAllowedError') { jeda(); ket('Ketuk tombol putar untuk mendengarkan.'); return; }
-            jadwalSambung();
+            gagalMuat();
         });
     }
-    function jadwalSambung() {
-        if (!ingin || !online || timerSambung) return;
-        clearTimeout(timerMacet); timerMacet = null;
-        percobaan++;
-        ket('Koneksi terputus. Menyambung ulang...');
-        timerSambung = setTimeout(sambung, Math.min(2000 * percobaan, 15000));
+    function gagalMuat() {
+        if (!ingin) return;
+        if (gagalKunci === kunciAktif) gagalJumlah++; else { gagalKunci = kunciAktif; gagalJumlah = 1; }
+        ket(gagalJumlah >= 3 ? 'Lagu ini tidak bisa dimuat. Menunggu lagu berikutnya...' : 'Koneksi bermasalah. Mencoba lagi...');
+        if (gagalJumlah >= 3) return;          // berhenti mencoba sampai item jadwal berganti
+        clearTimeout(timerCoba);
+        timerCoba = setTimeout(() => { timerCoba = null; kunciAktif = ''; sinkron(); }, 2500 * gagalJumlah);
     }
-    function pantauMacet() {
-        clearTimeout(timerMacet);
-        timerMacet = setTimeout(() => { timerMacet = null; jadwalSambung(); }, 20000);
+
+    // Dipanggil tiap detik, saat lagu selesai, dan saat data berubah
+    function sinkron() {
+        if (!online) return;
+        const x = RadioJadwal.hitung(opsiJadwal(), jamServer());
+        if (!x) return;
+        const kunci = x.kunci + '|' + (x.jenis === 'lagu' ? alamatLagu(x.item) : x.item.url);
+        if (x.jenis === 'lagu' && kunciRiwayat !== x.kunci) { kunciRiwayat = x.kunci; gambarRiwayat(); }
+        if (!ingin) return;
+        if (kunci !== kunciAktif) {
+            if (gagalKunci === kunci && gagalJumlah >= 3) return;
+            muatItem(x);
+            return;
+        }
+        // Susul kalau terlalu jauh dari siaran (sinyal putus-putus, HP tertidur, dll.)
+        const harus = (jamServer() - x.mulai) / 1000;
+        if (!audio.paused && !audio.seeking && audio.readyState >= 3 && Math.abs(audio.currentTime - harus) > 3 && harus < (audio.duration || 0) - 0.5) {
+            try { audio.currentTime = harus; } catch (e) {}
+        }
     }
+    setInterval(sinkron, 1000);
+
     function mulai() {
         if (!online) return;
-        ingin = true; percobaan = 0;
-        gambarTombol(); statusSesi('playing'); sambung(); infoNotifikasi();
+        ingin = true; gagalKunci = ''; gagalJumlah = 0; kunciAktif = '';
+        gambarTombol(); statusSesi('playing'); sinkron(); infoNotifikasi();
     }
     function jeda() {
-        ingin = false; bersihkanTimer(); audio.pause();
+        ingin = false; bersihkanTimer(); audio.pause(); kunciAktif = '';
         gambarTombol(); statusSesi('paused');
         if (online) ket('Dijeda. Tekan putar untuk kembali ke siaran saat ini.');
     }
     function berhentiTotal() {
-        ingin = false; urlAktif = ''; bersihkanTimer();
+        ingin = false; kunciAktif = ''; bersihkanTimer();
         audio.pause(); audio.removeAttribute('src'); audio.load();
         if ('mediaSession' in navigator) { navigator.mediaSession.metadata = null; statusSesi('none'); }
     }
 
     audio.addEventListener('playing', () => {
         if (!ingin) { audio.pause(); return; }
-        percobaan = 0; bersihkanTimer(); statusSesi('playing'); infoNotifikasi();
-        ket('Sedang mendengarkan siaran langsung.');
+        gagalJumlah = 0; gagalKunci = ''; statusSesi('playing'); infoNotifikasi();
+        ket(lagu ? 'Sedang mendengarkan siaran langsung.' : 'Jeda sebentar, lagu berikutnya segera diputar.');
     });
-    audio.addEventListener('waiting', () => { if (ingin && !timerSambung) { ket('Memuat siaran...'); pantauMacet(); } });
-    audio.addEventListener('error', () => { if (ingin) jadwalSambung(); });
-    audio.addEventListener('ended', () => { if (ingin) jadwalSambung(); });
+    audio.addEventListener('waiting', () => { if (ingin) ket('Memuat siaran...'); });
+    audio.addEventListener('error', () => { if (ingin) gagalMuat(); });
+    audio.addEventListener('stalled', () => { if (ingin && audio.readyState < 3) ket('Memuat siaran...'); });
+    audio.addEventListener('ended', () => { if (ingin) sinkron(); });   // langsung lanjut ke item berikutnya
     // Dijeda dari luar halaman (telepon masuk, headset dicabut, dll.)
     audio.addEventListener('pause', () => {
         if (ingin && !audio.ended && !audio.error && audio.paused && audio.readyState > 2) jeda();
@@ -435,7 +489,7 @@
     // ---------- STATUS SIARAN ----------
     function terapkan() {
         const c = cfg || {};
-        const baru = c.aktif === true && /^https:\/\/[^\s"'<>]+$/i.test(c.streamUrl || '');
+        const baru = c.aktif === true && adaLagu();
         const berubah = baru !== online;
         online = baru;
         $('rd-judul').textContent = c.judul || 'RADIO LIVE LUVIA STUDIO TV';
@@ -448,14 +502,15 @@
                 // Chat dimulai dari awal sesi siaran
                 nyalakanChat(Number(c.mulai) || Date.now() - 6 * 3600 * 1000);
                 ket('Tekan putar untuk mendengarkan.');
+                kunciRiwayat = '';
             } else if (Number(c.mulai)) nyalakanChat(Number(c.mulai));
-            if (ingin && urlAktif !== c.streamUrl) sambung();
+            if (ingin) sinkron();
         } else {
             berhentiTotal(); matikanChat();
-            ket('Siaran belum aktif. Halaman akan berubah otomatis saat siaran dimulai.');
+            ket(c.aktif === true ? 'Siaran belum punya lagu. Halaman akan berubah otomatis saat siaran dimulai.' : 'Siaran belum aktif. Halaman akan berubah otomatis saat siaran dimulai.');
         }
         const s = $('lc-status'); s.textContent = online ? 'LIVE' : 'OFFLINE'; s.className = 'lc-status ' + (online ? 'on' : 'off');
-        gambarVisual(); gambarTombol(); gambarLagu();
+        gambarVisual(); gambarTombol(); gambarLagu(); gambarRiwayat();
     }
 
     function gagalBaca(err) {
@@ -464,26 +519,28 @@
     db.ref('radio_config').on('value', snap => { cfg = snap.val() || {}; terapkan(); }, err => {
         gagalBaca(err); cfg = {}; terapkan(); ket('Status siaran tidak bisa dibaca. Coba muat ulang halaman.');
     });
-    db.ref('radio_now').on('value', snap => { lagu = snap.val(); gambarLagu(); }, gagalBaca);
-    db.ref('radio_history').orderByChild('time').limitToLast(15).on('value', snap => {
-        const isi = [];
-        snap.forEach(x => { const v = x.val(); if (v && v.title) isi.push(v); });
-        isi.reverse();
+    db.ref('.info/serverTimeOffset').on('value', snap => { offsetJam = Number(snap.val()) || 0; });
+    db.ref('radio_tracks').on('value', snap => { tracks = snap.val() || {}; terapkan(); }, gagalBaca);
+    db.ref('radio_jeda').on('value', snap => { jedaCfg = snap.val() || {}; terapkan(); }, gagalBaca);
+
+    // Riwayat dihitung dari jadwal yang sama (tidak perlu disimpan di database)
+    function gambarRiwayat() {
         const list = $('rd-riwayat-list');
+        const isi = online ? RadioJadwal.riwayat(opsiJadwal(), jamServer(), 15) : [];
         list.textContent = '';
         isi.forEach(v => {
             const li = document.createElement('li');
             const t = document.createElement('div');
-            const j = document.createElement('strong'); j.textContent = v.title;
-            const a = document.createElement('span'); a.textContent = v.artist || '';
+            const j = document.createElement('strong'); j.textContent = v.lagu.title || 'Tanpa judul';
+            const a = document.createElement('span'); a.textContent = v.lagu.artist || '';
             t.append(j, a);
             const w = document.createElement('time');
-            if (v.time) w.textContent = new Date(v.time).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+            w.textContent = new Date(v.mulai).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
             li.append(t, w);
             list.appendChild(li);
         });
         $('rd-riwayat-kosong').hidden = isi.length > 0;
-    }, gagalBaca);
+    }
 
     aturTombolNotifikasi();
     if (typeof renderGridRecommendations === 'function') renderGridRecommendations('watch-recommendations-grid');
