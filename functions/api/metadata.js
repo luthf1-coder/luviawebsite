@@ -1,5 +1,5 @@
 // Isi otomatis judul & artis lagu: Gemini (merapikan nama file/judul) + Last.fm (mencocokkan nama resmi).
-// Hanya admin yang boleh memakai. Rahasia di Cloudflare: GEMINI_API_KEY, LASTFM_API_KEY (boleh salah satu).
+// Rahasia di Cloudflare (opsional): GEMINI_API_KEY. Pencocokan judul/artis: MusicBrainz (gratis, tanpa kunci).
 // Opsional: GEMINI_MODEL (nama model, kalau mau mengganti bawaan).
 
 const FIREBASE_WEB_KEY = 'AIzaSyDQfY4Q3ulm0NOZyzSdbzYb53SNCFCZrj0';
@@ -73,25 +73,38 @@ function mirip(a, b) {
     return !!a && !!b && (a === b || a.includes(b) || b.includes(a));
 }
 
-async function cocokkanLastfm(env, judul, artis) {
-    if (!env.LASTFM_API_KEY || !judul) return null;
-    const q = new URLSearchParams({ method: 'track.search', track: judul, api_key: env.LASTFM_API_KEY, format: 'json', limit: '5' });
-    if (artis) q.set('artist', artis);
+// Bantuan: ambil nama artis dari hasil MusicBrainz (bisa lebih dari satu artis, misal "A & B")
+function namaArtisMB(t) {
+    const kredit = Array.isArray(t['artist-credit']) ? t['artist-credit'] : [];
+    return kredit.map(k => ((k && (k.name || (k.artist && k.artist.name))) || '') + ((k && k.joinphrase) || '')).join('').trim();
+}
+
+// Cari judul & artis resmi di MusicBrainz (gratis, tanpa API key)
+async function cocokkanMusicBrainz(judul, artis) {
+    if (!judul) return null;
+    let query = 'recording:"' + judul.replace(/"/g, '') + '"';
+    if (artis) query += ' AND artist:"' + artis.replace(/"/g, '') + '"';
+    const url = 'https://musicbrainz.org/ws/2/recording/?fmt=json&limit=5&query=' + encodeURIComponent(query);
     let r;
-    try { r = await fetch('https://ws.audioscrobbler.com/2.0/?' + q.toString()); } catch (e) { return null; }
+    try {
+        r = await fetch(url, {
+            headers: {
+                'User-Agent': 'LuviaStudioTV/1.0 ( ganti-dengan-email-kamu@contoh.com )',
+                'Accept': 'application/json'
+            }
+        });
+    } catch (e) { return null; }
     if (!r.ok) return null;
     const d = await r.json().catch(() => null);
-    let daftar = d && d.results && d.results.trackmatches && d.results.trackmatches.track;
-    if (!Array.isArray(daftar)) daftar = daftar ? [daftar] : [];
-    const cocok = daftar.find(t => t && mirip(t.name, judul) && (!artis || mirip(t.artist, artis))) || (!artis ? daftar.find(t => t && mirip(t.name, judul)) : null);
-    return cocok ? { title: String(cocok.name).slice(0, 120), artist: String(cocok.artist || '').slice(0, 120) } : null;
+    const daftar = (d && Array.isArray(d.recordings)) ? d.recordings : [];
+    const cocok = daftar.find(t => t && Number(t.score) >= 90 && mirip(t.title, judul) && (!artis || mirip(namaArtisMB(t), artis)));
+    return cocok ? { title: String(cocok.title).slice(0, 120), artist: namaArtisMB(cocok).slice(0, 120) } : null;
 }
 
 export async function onRequestPost(context) {
     const { request, env } = context;
     const ditolak = await periksaAdmin(request, env);
     if (ditolak) return json({ error: ditolak.pesan }, ditolak.status);
-    if (!env.GEMINI_API_KEY && !env.LASTFM_API_KEY) return json({ error: 'GEMINI_API_KEY / LASTFM_API_KEY belum dipasang di setelan Cloudflare' }, 500);
 
     const isi = await request.json().catch(() => null);
     const mentah = String((isi && isi.teks) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300);
@@ -101,7 +114,7 @@ export async function onRequestPost(context) {
     let hasil = await tanyaGemini(env, mentah);
     if (hasil) sumber.push('Gemini'); else hasil = rapikanBiasa(mentah);
     if (!hasil.title) hasil = { title: mentah, artist: '' };
-    const lf = await cocokkanLastfm(env, hasil.title, hasil.artist);
-    if (lf) { hasil = { title: lf.title, artist: lf.artist || hasil.artist }; sumber.push('Last.fm'); }
+    const mb = await cocokkanMusicBrainz(hasil.title, hasil.artist);
+    if (mb) { hasil = { title: mb.title, artist: mb.artist || hasil.artist }; sumber.push('MusicBrainz'); }
     return json({ title: hasil.title, artist: hasil.artist, sumber: sumber.length ? sumber.join(' + ') : 'pembersihan sederhana' });
 }
