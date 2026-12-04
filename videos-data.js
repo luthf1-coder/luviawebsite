@@ -805,10 +805,22 @@ async function updateKickBadgeStatus(badgeId) {
 
 // ---------- KARTU RADIO (thumbnail & status diatur dari halaman admin) ----------
  let dataKartuRadio = null;
+ let dataLaguRadio = null;
  let kartuRadioDipantau = false;
+ // Siaran dianggap hidup bila admin mengaktifkannya DAN ada lagu yang diputar (sama seperti radio.html)
+ function radioAdaLagu() {
+     const d = dataLaguRadio || {};
+     return Object.keys(d).some(id => {
+         const t = d[id];
+         if (!t || t.pakai !== true || !(t.dur > 0)) return false;
+         if (t.src === 'drive') return /^[A-Za-z0-9_-]{10,100}$/.test(id);
+         if (t.src === 'kv') return /^[a-z0-9]{8,40}$/.test(id);
+         return /^https:\/\/[^\s"'<>]+$/i.test(t.url || '');
+     });
+ }
  function terapkanKartuRadio() {
-     if (!dataKartuRadio) return;
-     const live = dataKartuRadio.aktif === true && /^https:\/\//i.test(dataKartuRadio.streamUrl || '');
+     if (!dataKartuRadio || !dataLaguRadio) return;
+     const live = dataKartuRadio.aktif === true && radioAdaLagu();
      const atur = String(dataKartuRadio.kartuFoto || '').trim();
      // Hanya https atau file di dalam website sendiri
      const aman = /^https:\/\//i.test(atur) ? atur : (atur && !/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(atur) ? encodeURI(atur) : '');
@@ -831,6 +843,9 @@ async function updateKickBadgeStatus(badgeId) {
      firebase.database().ref('radio_config').on('value',
          snap => { dataKartuRadio = snap.val() || {}; terapkanKartuRadio(); },
          err => console.error('Gagal membaca status radio:', err));
+     firebase.database().ref('radio_tracks').on('value',
+         snap => { dataLaguRadio = snap.val() || {}; terapkanKartuRadio(); },
+         err => { console.error('Gagal membaca daftar lagu radio:', err); dataLaguRadio = {}; terapkanKartuRadio(); });
  }
 
 // FUNGSI HELPER ACAK ARRAY (Baru)
