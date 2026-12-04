@@ -127,6 +127,7 @@
     let online = false;
     let ingin = false;         // pendengar ingin audio berbunyi
     let offsetJam = 0;         // selisih jam HP dengan jam server Firebase
+    let offsetSiap = false;    // true setelah jam server diterima (HP dengan jam salah tetap sinkron)
     let kunciAktif = '';       // item jadwal yang sedang dimuat
     let kunciRiwayat = '';
     let gagalKunci = '', gagalJumlah = 0;
@@ -217,6 +218,7 @@
     function urut(a, b) { return (a.urutan || 0) - (b.urutan || 0) || String(a.id).localeCompare(String(b.id)); }
     function alamatLagu(t) {
         if (t.src === 'drive') return /^[A-Za-z0-9_-]{10,100}$/.test(t.id) ? '/api/audio?id=' + encodeURIComponent(t.id) : '';
+        if (t.src === 'kv') return /^[a-z0-9]{8,40}$/.test(t.id) ? '/api/kv?id=' + encodeURIComponent(t.id) : '';
         return /^https:\/\/[^\s"'<>]+$/i.test(t.url || '') ? t.url : '';
     }
     function opsiJadwal() {
@@ -269,6 +271,7 @@
     // Dipanggil tiap detik, saat lagu selesai, dan saat data berubah
     function sinkron() {
         if (!online) return;
+        if (!offsetSiap) { if (ingin) ket('Menyinkronkan jam siaran...'); return; }
         const x = RadioJadwal.hitung(opsiJadwal(), jamServer());
         if (!x) return;
         const kunci = x.kunci + '|' + (x.jenis === 'lagu' ? alamatLagu(x.item) : x.item.url);
@@ -519,7 +522,9 @@
     db.ref('radio_config').on('value', snap => { cfg = snap.val() || {}; terapkan(); }, err => {
         gagalBaca(err); cfg = {}; terapkan(); ket('Status siaran tidak bisa dibaca. Coba muat ulang halaman.');
     });
-    db.ref('.info/serverTimeOffset').on('value', snap => { offsetJam = Number(snap.val()) || 0; });
+    db.ref('.info/serverTimeOffset').on('value', snap => { offsetJam = Number(snap.val()) || 0; offsetSiap = true; sinkron(); });
+    // Cadangan: bila jam server tak kunjung datang, pakai jam HP agar tidak diam selamanya
+    setTimeout(() => { if (!offsetSiap) { offsetSiap = true; sinkron(); } }, 8000);
     db.ref('radio_tracks').on('value', snap => { tracks = snap.val() || {}; terapkan(); }, gagalBaca);
     db.ref('radio_jeda').on('value', snap => { jedaCfg = snap.val() || {}; terapkan(); }, gagalBaca);
 
