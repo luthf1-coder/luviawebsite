@@ -347,8 +347,14 @@
      <h4 style="margin:14px 0 10px;">⬆️ Upload lagu ke Google Drive</h4>
      <div class="admin-form-group"><label>Judul (kosong = nama file; hanya dipakai bila memilih 1 file)</label><input type="text" id="drv-judul" maxlength="120"></div>
      <div class="admin-form-group"><label>Artis (kosong = Tidak diketahui)</label><input type="text" id="drv-artis" maxlength="120"></div>
+     <div class="admin-form-group"><label>Simpan lagu di</label>
+         <select id="drv-tujuan"><option value="drive">☁️ Google Drive milikmu (kapasitas besar)</option><option value="kv">🟧 Cloudflare (gratis 1 GB, tanpa Google, maks 24 MB per lagu)</option></select></div>
      <div class="admin-form-group"><label>File lagu (.mp3 .m4a .aac .ogg .opus .wav .flac, maksimal 25 MB per file)</label>
          <input type="file" id="drv-file" accept=".mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,audio/*" multiple></div>
+     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+         <button type="button" class="btn-edit" id="drv-auto" onclick="drvIsiOtomatis()">✨ Isi otomatis judul & artis</button>
+         <label style="display:flex; gap:6px; align-items:center; font-size:12px; cursor:pointer;"><input type="checkbox" id="drv-auto-semua"> Rapikan otomatis semua file saat upload</label>
+     </div>
      <button type="button" class="btn-submit-comment" id="drv-unggah" onclick="drvUnggah()">⬆️ Upload</button>
      <div style="height:8px; background:#333; border-radius:4px; margin:10px 0; display:none;" id="drv-bar-wadah"><div id="drv-bar" style="height:100%; width:0; background:#53fc18; border-radius:4px;"></div></div>
      <div id="drv-pesan" role="status" style="font-size:13px; margin:10px 0 12px; overflow-wrap:anywhere;"></div>
@@ -357,7 +363,10 @@
      <div class="admin-form-group"><label>Link audio (https, langsung ke file .mp3/.m4a/.ogg dst.)</label><input type="url" id="drv-link" placeholder="https://contoh.com/lagu.mp3"></div>
      <div class="admin-form-group"><label>Judul</label><input type="text" id="drv-link-judul" maxlength="120"></div>
      <div class="admin-form-group"><label>Artis</label><input type="text" id="drv-link-artis" maxlength="120"></div>
-     <button type="button" class="btn-edit" id="drv-link-tambah" onclick="drvTambahLink()">➕ Tambah dari link</button>
+     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+         <button type="button" class="btn-edit" id="drv-link-auto" onclick="drvIsiOtomatisLink()">✨ Isi otomatis judul & artis</button>
+         <button type="button" class="btn-edit" id="drv-link-tambah" onclick="drvTambahLink()">➕ Tambah dari link</button>
+     </div>
      <div style="font-size:11px; color:#999; margin:6px 0 12px; line-height:1.5;">Hanya pakai link dari sumber yang memang boleh disiarkan ulang. Agar pendengar yang masuk di tengah lagu bisa langsung loncat ke detik yang sama, server link itu perlu mendukung "Range"; bila tidak, pendengar tersebut mendengar lagu dari awal.</div>
 
      <h4 style="margin:18px 0 10px;">📋 Perpustakaan & daftar putar <span id="drv-jumlah" style="color:#999; font-weight:normal;"></span></h4>
@@ -3435,7 +3444,8 @@ let offSiap = false;
          gambarMeterDrv();
      }).catch(err => { drvKuota = null; gambarMeterDrv(err.message); });
  }
- function gambarMeterDrv(galat) {
+ function gambarMeterDrv(galat) { gambarMeterDrvDasar(galat); gambarMeterKv(); }
+ function gambarMeterDrvDasar(galat) {
      const w = radEl('drv-meter'); w.textContent = '';
      const pakaiRadio = drvTotalLagu();
      const baris = document.createElement('div'); baris.style.cssText = 'font-size:12px; color:#bbb; margin-bottom:6px; line-height:1.6;';
@@ -3492,13 +3502,14 @@ let offSiap = false;
          .catch(err => { if (err.kode !== 404) throw err; });
  }
 
- async function drvUnggahSatu(berkas, judul, artis, bar) {
+ async function drvUnggahSatu(berkas, judul, artis, bar, tujuan) {
      const ext = (berkas.name.split('.').pop() || '').toLowerCase();
      if (!DRV_MIME[ext]) throw new Error('Format ".' + ext + '" tidak didukung.');
      if (berkas.size > DRV_BATAS_FILE) throw new Error('Ukuran maksimal 25 MB per lagu (file ini ' + drvMB(berkas.size) + ').');
      if (berkas.size < 1024) throw new Error('File terlalu kecil/rusak.');
      const mime = DRV_MIME[ext];
      const dur = await ukurDurasi(berkas);
+     if (tujuan === 'kv') return drvUnggahKv(berkas, judul, artis, bar, mime, dur);
      await drvPastikan();
      await drvMeter();
      const q = drvKuota, batas = q && Number(q.limit), terpakai = q && Number(q.usage);
@@ -3523,29 +3534,131 @@ let offSiap = false;
      }
  }
 
+ // ---------- Penyimpanan Cloudflare (KV) ----------
+ const KV_TOTAL = 1024 * 1024 * 1024;           // batas gratis 1 GB
+ const KV_MAKS_FILE = 24 * 1024 * 1024;
+ function drvTotalKv() { return drvDaftar().filter(t => t.src === 'kv').reduce((s, t) => s + (Number(t.size) || 0), 0); }
+ function kvKirim(id, berkas, mime, token, bar) {
+     return new Promise((ok, gagal) => {
+         const xhr = new XMLHttpRequest();
+         xhr.open('PUT', '/api/kv?id=' + encodeURIComponent(id));
+         xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+         xhr.setRequestHeader('Content-Type', mime);
+         xhr.upload.onprogress = e => { if (e.lengthComputable) bar.style.width = (e.loaded / e.total * 100) + '%'; };
+         xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? ok() : gagal(new Error(xhr.responseText || ('Server menjawab kode ' + xhr.status)));
+         xhr.onerror = () => gagal(new Error('Koneksi ke server terputus.'));
+         xhr.send(berkas);
+     });
+ }
+ function drvHapusKv(id) {
+     const user = firebase.auth().currentUser;
+     if (!user) return Promise.reject(new Error('Sesi admin habis. Muat ulang halaman lalu login lagi.'));
+     return user.getIdToken().then(token => fetch('/api/kv?id=' + encodeURIComponent(id), { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } }))
+         .then(async r => { if (!r.ok) throw new Error((await r.text()) || ('kode ' + r.status)); });
+ }
+ async function drvUnggahKv(berkas, judul, artis, bar, mime, dur) {
+     if (berkas.size > KV_MAKS_FILE) throw new Error('Cloudflare menerima maksimal 24 MB per lagu (file ini ' + drvMB(berkas.size) + '). Pakai Google Drive untuk file lebih besar.');
+     if (drvTotalKv() + berkas.size > KV_TOTAL - 30 * 1048576) throw new Error('Penyimpanan Cloudflare hampir penuh (terpakai ' + drvMB(drvTotalKv()) + ' dari 1 GB). Hapus lagu lama dulu di daftar bawah.');
+     const user = firebase.auth().currentUser;
+     if (!user) throw new Error('Sesi admin habis. Muat ulang halaman lalu login lagi.');
+     const token = await user.getIdToken();
+     const id = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+     await kvKirim(id, berkas, mime, token, bar);
+     try {
+         const urutan = drvDaftar().reduce((m, x) => Math.max(m, x.urutan || 0), 0) + 1;
+         await drvRef(id).set({
+             src: 'kv', title: judul.slice(0, 120), artist: (artis || 'Tidak diketahui').slice(0, 120), dur: dur,
+             size: berkas.size, mime: mime, pakai: true, urutan: urutan, tambah: firebase.database.ServerValue.TIMESTAMP
+         });
+     } catch (err) {
+         await drvHapusKv(id).catch(() => {});        // jangan tinggalkan file yatim
+         throw err;
+     }
+ }
+ function gambarMeterKv() {
+     const w = radEl('drv-meter');
+     const pakai = drvTotalKv(), jumlah = drvDaftar().filter(t => t.src === 'kv').length;
+     const persen = Math.min(100, pakai / KV_TOTAL * 100);
+     const baris = document.createElement('div'); baris.style.cssText = 'font-size:12px; color:#bbb; margin:12px 0 6px; line-height:1.6;';
+     baris.textContent = '🟧 Cloudflare (KV): ' + drvMB(pakai) + ' dari 1.00 GB gratis terpakai (' + persen.toFixed(1) + '%, ' + jumlah + ' lagu). Batas gratis harian: 1.000 upload dan 1.000 hapus.';
+     const bar = document.createElement('div'); bar.style.cssText = 'height:10px; background:#333; border-radius:5px; overflow:hidden;';
+     const isi = document.createElement('div'); isi.style.cssText = 'height:100%; width:' + persen + '%; background:' + (persen >= 95 ? '#ff4d4d' : persen >= 80 ? '#ff914d' : '#53fc18') + ';';
+     bar.appendChild(isi); w.append(baris, bar);
+     if (persen >= 80) { const p = document.createElement('div'); p.style.cssText = 'font-size:12px; color:#ffb27d; margin-top:6px;'; p.textContent = persen >= 95 ? '⚠️ Penyimpanan Cloudflare hampir penuh. Hapus lagu yang tidak dipakai di daftar bawah.' : 'Penyimpanan Cloudflare mulai penuh.'; w.appendChild(p); }
+ }
+
  async function drvUnggah() {
      const input = radEl('drv-file'), berkas = Array.from(input.files || []);
      if (!berkas.length) return drvPesan('Pilih file lagu dulu.', '#ff6b6b');
-     if (!radData.driveClientId) return drvPesan('Isi dan simpan Client ID dulu (lihat PANDUAN).', '#ff6b6b');
+     const tujuan = radEl('drv-tujuan').value === 'kv' ? 'kv' : 'drive';
+     if (tujuan === 'drive' && !radData.driveClientId) return drvPesan('Isi dan simpan Client ID dulu (lihat PANDUAN).', '#ff6b6b');
      if (!drvLagu) return drvPesan('Daftar lagu belum selesai dimuat. Tunggu sebentar.', '#ff6b6b');
      const tombol = radEl('drv-unggah'), wadah = radEl('drv-bar-wadah'), bar = radEl('drv-bar');
      tombol.disabled = true; drvSibuk++; wadah.style.display = 'block';
      let sukses = 0; const gagal = [];
      try {
-         await drvPastikan();                              // popup izin muncul dari klik tombol ini
+         if (tujuan === 'drive') await drvPastikan();      // popup izin muncul dari klik tombol ini
          for (let i = 0; i < berkas.length; i++) {
              const b = berkas[i];
              drvPesan('Mengupload ' + (i + 1) + ' dari ' + berkas.length + ': ' + b.name + ' ...');
              bar.style.width = '0%';
-             const judul = (berkas.length === 1 && radEl('drv-judul').value.trim()) || b.name.replace(/\.[^.]+$/, '');
-             try { await drvUnggahSatu(b, judul, radEl('drv-artis').value.trim(), bar); sukses++; }
+             let judul = (berkas.length === 1 && radEl('drv-judul').value.trim()) || b.name.replace(/\.[^.]+$/, '');
+             let artisBaris = radEl('drv-artis').value.trim();
+             if (radEl('drv-auto-semua').checked && !(berkas.length === 1 && radEl('drv-judul').value.trim())) {
+                 try { const j = await metaOtomatis(b.name); judul = j.title || judul; artisBaris = j.artist || artisBaris; } catch (e) { /* pakai nama file */ }
+             }
+             try { await drvUnggahSatu(b, judul, artisBaris, bar, tujuan); sukses++; }
              catch (err) { gagal.push(b.name + ': ' + err.message); }
          }
      } catch (err) { gagal.push(err.message); }
      input.value = ''; if (sukses) { radEl('drv-judul').value = ''; }
      wadah.style.display = 'none'; tombol.disabled = false; drvSibuk--;
-     drvMeter();
+     if (tujuan === 'drive') drvMeter(); else gambarDrv();
      drvPesan((sukses ? '✅ ' + sukses + ' lagu terupload dan masuk daftar putar. ' : '') + (gagal.length ? '⚠️ Gagal: ' + gagal.join(' | ') : ''), gagal.length ? '#ffb27d' : '#53fc18');
+ }
+
+ // ---------- Isi otomatis judul & artis (Gemini + Last.fm lewat /api/metadata) ----------
+ function metaOtomatis(teks) {
+     const user = firebase.auth().currentUser;
+     if (!user) return Promise.reject(new Error('Sesi admin habis. Muat ulang halaman lalu login lagi.'));
+     return user.getIdToken().then(token => fetch('/api/metadata', {
+         method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ teks: teks })
+     })).then(async r => {
+         const j = await r.json().catch(() => ({}));
+         if (!r.ok) throw new Error(j.error || ('Server menjawab kode ' + r.status));
+         return j;
+     });
+ }
+ function drvIsiOtomatis() {
+     const f = (radEl('drv-file').files || [])[0];
+     const teks = radEl('drv-judul').value.trim() || (f && f.name) || '';
+     if (!teks) return drvPesan('Pilih file lagu atau ketik judulnya dulu.', '#ff6b6b');
+     const t = radEl('drv-auto'); t.disabled = true; drvPesan('Mencari judul & artis...');
+     metaOtomatis(teks).then(j => {
+         radEl('drv-judul').value = j.title || ''; radEl('drv-artis').value = j.artist || '';
+         drvPesan('✨ Terisi dari ' + j.sumber + '. Periksa dulu, boleh kamu ubah. (Judul ini dipakai bila memilih 1 file.)', '#53fc18');
+     }).catch(err => drvPesan('Gagal mengisi otomatis: ' + err.message, '#ff6b6b')).finally(() => { t.disabled = false; });
+ }
+ function drvIsiOtomatisLink() {
+     const url = radEl('drv-link').value.trim();
+     let nama = ''; try { nama = decodeURIComponent(new URL(url).pathname.split('/').pop() || ''); } catch (e) {}
+     const teks = radEl('drv-link-judul').value.trim() || nama;
+     if (!teks) return drvPesan('Isi link atau judulnya dulu.', '#ff6b6b');
+     const t = radEl('drv-link-auto'); t.disabled = true; drvPesan('Mencari judul & artis...');
+     metaOtomatis(teks).then(j => {
+         radEl('drv-link-judul').value = j.title || ''; radEl('drv-link-artis').value = j.artist || '';
+         drvPesan('✨ Terisi dari ' + j.sumber + '. Periksa dulu, boleh kamu ubah.', '#53fc18');
+     }).catch(err => drvPesan('Gagal mengisi otomatis: ' + err.message, '#ff6b6b')).finally(() => { t.disabled = false; });
+ }
+ async function drvRapikanLagu(t) {
+     drvPesan('Mencari judul & artis untuk "' + (t.title || '') + '"...');
+     try {
+         const j = await metaOtomatis((t.artist && t.artist !== 'Tidak diketahui' ? t.artist + ' - ' : '') + (t.title || ''));
+         const ok = await tampilKonfirmasi('Ubah menjadi:\n' + j.title + (j.artist ? ' — ' + j.artist : '') + '\n(sumber: ' + j.sumber + ')', { judul: 'Isi otomatis', ya: 'Terapkan' });
+         if (!ok) return drvPesan('Dibatalkan.');
+         await drvRef(t.id).update({ title: j.title.slice(0, 120), artist: (j.artist || 'Tidak diketahui').slice(0, 120) });
+         drvPesan('✅ Judul & artis diperbarui.', '#53fc18');
+     } catch (err) { drvPesan('Gagal: ' + err.message, '#ff6b6b'); }
  }
 
  // ---------- Link langsung ----------
@@ -3595,15 +3708,16 @@ let offSiap = false;
  }
  async function drvHapus(t) {
      const drive = t.src === 'drive';
-     const ok = await tampilKonfirmasi('Hapus "' + (t.title || 'lagu ini') + '" selamanya? ' + (drive ? 'File di Google Drive juga dihapus. ' : 'Hanya dihapus dari daftar (file di situs lain tidak tersentuh). ') + 'Untuk sekadar tidak memutarnya, cukup hilangkan centang "Diputar".', { judul: 'Hapus lagu', ya: 'Hapus', bahaya: true });
+     const ok = await tampilKonfirmasi('Hapus "' + (t.title || 'lagu ini') + '" selamanya? ' + (drive ? 'File di Google Drive juga dihapus. ' : t.src === 'kv' ? 'File di penyimpanan Cloudflare juga dihapus. ' : 'Hanya dihapus dari daftar (file di situs lain tidak tersentuh). ') + 'Untuk sekadar tidak memutarnya, cukup hilangkan centang "Diputar".', { judul: 'Hapus lagu', ya: 'Hapus', bahaya: true });
      if (!ok) return;
      drvSibuk++;
      try {
          if (drive) { drvPesan('Menghapus dari Google Drive...'); await drvHapusDrive(t.id); }
+         else if (t.src === 'kv') { drvPesan('Menghapus dari Cloudflare...'); await drvHapusKv(t.id); }
          await drvRef(t.id).remove();
          drvPesan('✅ Lagu dihapus.', '#53fc18');
          if (drive && drvToken) drvMeter();
-     } catch (err) { drvPesan('Gagal menghapus: ' + err.message + (drive ? ' (lagu tidak dihapus dari daftar)' : ''), '#ff6b6b'); }
+     } catch (err) { drvPesan('Gagal menghapus: ' + err.message + (drive || t.src === 'kv' ? ' (lagu tidak dihapus dari daftar)' : ''), '#ff6b6b'); }
      drvSibuk--;
  }
 
@@ -3621,7 +3735,7 @@ let offSiap = false;
          const info = document.createElement('div'); info.style.cssText = 'min-width:0; overflow-wrap:anywhere; font-size:13px;';
          const judul = document.createElement('strong'); judul.textContent = (i + 1) + '. ' + (t.title || 'Tanpa judul');
          const rinci = document.createElement('div'); rinci.style.cssText = 'color:#999; font-size:11px; margin-top:2px;';
-         rinci.textContent = (t.artist || '') + ' • ' + drvMenit(t.dur) + (t.size ? ' • ' + drvMB(t.size) : '') + ' • ' + (t.src === 'drive' ? '☁️ Drive' : '🔗 ' + (t.sumber || 'link')) + (t.dur > 0 ? '' : ' • ⚠️ durasi belum terbaca');
+         rinci.textContent = (t.artist || '') + ' • ' + drvMenit(t.dur) + (t.size ? ' • ' + drvMB(t.size) : '') + ' • ' + (t.src === 'drive' ? '☁️ Drive' : t.src === 'kv' ? '🟧 Cloudflare' : '🔗 ' + (t.sumber || 'link')) + (t.dur > 0 ? '' : ' • ⚠️ durasi belum terbaca');
          info.append(judul, rinci);
          const label = document.createElement('label'); label.style.cssText = 'display:flex; gap:6px; align-items:center; font-size:12px; cursor:pointer; white-space:nowrap;';
          const cek = document.createElement('input'); cek.type = 'checkbox'; cek.checked = t.pakai === true;
@@ -3633,6 +3747,7 @@ let offSiap = false;
              tombolJeda('▲', 'Naikkan', 'btn-edit', () => drvGeser(t.id, -1), i === 0),
              tombolJeda('▼', 'Turunkan', 'btn-edit', () => drvGeser(t.id, 1), i === l.length - 1),
              tombolJeda('✏️', 'Ubah judul/artis', 'btn-edit', () => drvSunting(t)),
+             tombolJeda('✨', 'Isi otomatis judul & artis', 'btn-edit', () => drvRapikanLagu(t)),
              tombolJeda('🗑️', 'Hapus lagu', 'btn-edit', () => drvHapus(t))
          );
          kartu.append(atas, aksi);
