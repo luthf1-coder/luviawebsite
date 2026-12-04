@@ -517,7 +517,7 @@
         online = baru;
         $('rd-judul').textContent = c.judul || 'LUVIA MUSIC STATION LIVE';
         if (c.deskripsi) $('rd-desk').textContent = c.deskripsi;
-        $('rd-badge').textContent = online ? 'Siaran langsung' : 'Offline';
+        $('rd-badge').textContent = online ? 'Station Live' : 'Offline';
         $('rd-stage').classList.toggle('is-online', online);
         if (online) {
             if (berubah) {
