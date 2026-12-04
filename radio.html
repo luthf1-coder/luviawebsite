@@ -495,7 +495,7 @@
         const baru = c.aktif === true && adaLagu();
         const berubah = baru !== online;
         online = baru;
-        $('rd-judul').textContent = c.judul || 'RADIO LIVE LUVIA STUDIO TV';
+        $('rd-judul').textContent = c.judul || 'LUVIA MUSIC STATION LIVE';
         if (c.deskripsi) $('rd-desk').textContent = c.deskripsi;
         $('rd-badge').textContent = online ? '🔴 LIVE' : 'OFFLINE';
         $('rd-badge').className = 'rd-badge ' + (online ? 'on' : 'off');
