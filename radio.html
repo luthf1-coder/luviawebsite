@@ -22,23 +22,52 @@
     <main class="wp-page">
         <div class="wp-main">
             <section class="wp-player-card">
-                <div class="rd-stage" id="rd-stage">
+                <div class="rd-stage yt-player" id="rd-stage" tabindex="0">
                     <img id="rd-foto" class="rd-visual" alt="" hidden>
                     <video id="rd-video" class="rd-visual" muted loop playsinline preload="auto" disablepictureinpicture hidden></video>
                     <img id="rd-offline" class="rd-visual" alt="Siaran radio sedang tidak aktif" hidden>
-                    <span id="rd-badge" class="rd-badge off">MEMERIKSA...</span>
-                </div>
-                <div class="rd-controls">
-                    <button type="button" id="rd-play" class="rd-play" disabled aria-label="Putar siaran">▶</button>
-                    <span id="rd-ket" class="rd-ket" aria-live="polite">Memeriksa status siaran...</span>
-                    <label id="rd-vol-wrap" class="rd-vol">🔊 <input type="range" id="rd-vol" min="0" max="100" value="80" aria-label="Volume"></label>
-                    <button type="button" id="rd-latar" class="wp-btn" disabled>🎧 Putar di latar belakang</button>
+                    <div class="yt-shade"></div>
+                    <div class="yt-spinner"></div>
+                    <div class="yt-toast yt-glass" id="yt-toast"></div>
+                    <button type="button" id="yt-big" class="yt-big" disabled aria-label="Putar siaran"><svg viewBox="0 0 24 24"><path d="M8 5.6c0-.9 1-1.5 1.8-1l9.4 6.4c.7.5.7 1.5 0 2L9.8 19.4c-.8.5-1.8-.1-1.8-1z"/></svg></button>
+                    <div class="yt-bar">
+                        <div class="yt-line"><span></span></div>
+                        <div class="yt-row">
+                            <button type="button" id="rd-play" class="yt-btn yt-glass" disabled aria-label="Putar siaran" title="Putar / jeda (k)">
+                                <svg class="i-putar" viewBox="0 0 24 24"><path d="M8 5.6c0-.9 1-1.5 1.8-1l9.4 6.4c.7.5.7 1.5 0 2L9.8 19.4c-.8.5-1.8-.1-1.8-1z"/></svg>
+                                <svg class="i-jeda" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.3"/><rect x="14" y="5" width="4" height="14" rx="1.3"/></svg>
+                            </button>
+                            <div class="yt-vol yt-glass" id="rd-vol-wrap">
+                                <button type="button" id="yt-mute" class="yt-btn yt-mute" data-level="besar" aria-label="Bisukan">
+                                    <svg viewBox="0 0 24 24">
+                                        <path d="M3 10c0-.6.4-1 1-1h3l4.3-3.7c.7-.5 1.7-.1 1.7.8v11.8c0 .9-1 1.3-1.7.8L7 15H4c-.6 0-1-.4-1-1z"/>
+                                        <path class="gel1" d="M15.5 9.2a4 4 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                        <path class="gel2" d="M18 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                        <path class="silang" d="M16 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
+                                <input type="range" id="rd-vol" min="0" max="100" value="80" aria-label="Volume">
+                            </div>
+                            <button type="button" id="yt-live" class="yt-live yt-glass" disabled title="Ke siaran langsung"><i></i><span id="rd-badge">MEMERIKSA...</span></button>
+                            <span class="yt-space"></span>
+                            <div class="yt-group yt-glass">
+                                <button type="button" id="yt-next" class="yt-btn" aria-label="Video selanjutnya" title="Video selanjutnya"><svg viewBox="0 0 24 24"><path d="M5 6.7c0-.9 1-1.4 1.7-.9l7.6 5.3c.6.4.6 1.4 0 1.8l-7.6 5.3c-.7.5-1.7 0-1.7-.9z"/><rect x="16.5" y="5.5" width="2.6" height="13" rx="1"/></svg></button>
+                                <button type="button" id="yt-full" class="yt-btn" aria-label="Layar penuh" title="Layar penuh (f)">
+                                    <svg class="i-besar" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                                    <svg class="i-kecil" viewBox="0 0 24 24"><path d="M9 4v4a1 1 0 0 1-1 1H4M20 9h-4a1 1 0 0 1-1-1V4M15 20v-4a1 1 0 0 1 1-1h4M4 15h4a1 1 0 0 1 1 1v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <span id="rd-ket" class="yt-sr" aria-live="polite">Memeriksa status siaran...</span>
                 </div>
             </section>
             <audio id="rd-audio" preload="none"></audio>
 
             <h1 id="rd-judul" class="wp-title">LUVIA MUSIC STATION LIVE</h1>
-            <div class="wp-meta"><span class="wp-chip wp-chip-views" id="rd-status">loading...</span></div>
+            <div class="wp-meta">
+                <button type="button" id="rd-latar" class="wp-btn rd-latar" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H5v-2a7 7 0 0 1 14 0v2h-2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z"/></svg> Putar di latar belakang</button>
+            </div>
 
             <div class="rd-now" id="rd-now" hidden>
                 <img id="rd-now-cover" alt="" hidden>
@@ -168,10 +197,11 @@
     }
     function gambarTombol() {
         const b = $('rd-play');
-        b.textContent = ingin ? '⏸' : '▶';
+        $('rd-stage').classList.toggle('is-playing', ingin);
         b.setAttribute('aria-label', ingin ? 'Jeda' : 'Putar siaran');
         b.disabled = !online;
         $('rd-latar').disabled = !online;
+        $('yt-big').disabled = $('yt-live').disabled = !online;
     }
     function gambarLagu() {
         const ada = online && lagu && lagu.title;
@@ -328,17 +358,7 @@
             : 'Radio diputar. Browser ini mungkin tidak menampilkan kontrol di notifikasi dan bisa menghentikan suara di latar belakang.');
     });
 
-    const geser = $('rd-vol');
-    audio.volume = 0.5;
-    if (audio.volume !== 0.5) $('rd-vol-wrap').hidden = true;   // iPhone: volume hanya lewat tombol HP
-    else {
-        try { const s = localStorage.getItem('luvia_radio_vol'); if (s !== null && s >= 0 && s <= 100) geser.value = s; } catch (e) {}
-        audio.volume = geser.value / 100;
-        geser.addEventListener('input', () => {
-            audio.volume = geser.value / 100;
-            try { localStorage.setItem('luvia_radio_vol', geser.value); } catch (e) {}
-        });
-    }
+
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) return;
         putarVisual();
@@ -497,9 +517,8 @@
         online = baru;
         $('rd-judul').textContent = c.judul || 'LUVIA MUSIC STATION LIVE';
         if (c.deskripsi) $('rd-desk').textContent = c.deskripsi;
-        $('rd-badge').textContent = online ? '🔴 LIVE' : 'OFFLINE';
-        $('rd-badge').className = 'rd-badge ' + (online ? 'on' : 'off');
-        $('rd-status').textContent = online ? '🔴 Siaran langsung sedang berlangsung' : 'Siaran radio sedang tidak aktif';
+        $('rd-badge').textContent = online ? 'Siaran langsung' : 'Offline';
+        $('rd-stage').classList.toggle('is-online', online);
         if (online) {
             if (berubah) {
                 // Chat dimulai dari awal sesi siaran
@@ -551,5 +570,6 @@
     if (typeof renderGridRecommendations === 'function') renderGridRecommendations('watch-recommendations-grid');
 })();
 </script>
+<script src="radio-player.js"></script>
 </body>
 </html>
