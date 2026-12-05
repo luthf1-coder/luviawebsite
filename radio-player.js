@@ -81,7 +81,7 @@
 
     // ---------- TOMBOL SELANJUTNYA (video rekomendasi pertama) ----------
     const videoBerikut = () => document.querySelector('#watch-recommendations-grid a.video-card[href^="watch.html"]');
-    next.addEventListener('click', () => { const a = videoBerikut(); location.href = a ? a.getAttribute('href') : 'videos.html'; });
+    next.addEventListener('click', () => { const a = videoBerikut(); (window.luviaBuka || (u => { location.href = u; }))(a ? a.getAttribute('href') : 'videos.html'); });
     const judulNext = () => {
         const a = videoBerikut(), h = a && a.querySelector('h3');
         next.title = h ? 'Selanjutnya: ' + h.textContent.trim() : 'Video selanjutnya';
@@ -146,4 +146,122 @@
         if (penting) timerToast = setTimeout(() => toast.classList.remove('tampil'), 6000);
     }).observe(ket, { childList: true });
     audio.addEventListener('playing', () => stage.classList.remove('is-loading'));
+})();
+
+// ============================================================
+// JELAJAH SAMBIL MENDENGAR
+// Saat radio berbunyi, halaman lain dibuka di dalam bingkai di atas radio.html,
+// jadi audio tidak terputus.
+// ============================================================
+(function () {
+    'use strict';
+    const panggung = document.getElementById('rd-stage'), play = document.getElementById('rd-play');
+    if (!panggung || !play || window.top !== window.self) return;
+    let lapis = null, bingkai = null;
+
+    const gaya = document.createElement('style');
+    gaya.textContent =
+        '#jl-lapis{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;background:#0a0910}' +
+        '#jl-lapis iframe{flex:1;width:100%;border:0;min-height:0}' +
+        '#jl-bar{display:flex;align-items:center;gap:10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#15112a;border-top:1px solid rgba(255,255,255,.14);color:#fff}' +
+        '#jl-bar .jl-teks{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}' +
+        '#jl-bar strong{font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+        '#jl-bar small{font-size:.68rem;font-weight:700;letter-spacing:.6px;color:#ff914d}' +
+        '#jl-bar button{border:0;border-radius:999px;color:#fff;cursor:pointer;font:600 .8rem inherit;background:rgba(255,255,255,.12);height:38px;padding:0 14px}' +
+        '#jl-bar #jl-play{width:38px;padding:0;display:grid;place-items:center;background:linear-gradient(45deg,#8c52ff,#ff914d)}' +
+        '#jl-play svg{width:20px;height:20px;fill:currentColor}' +
+        'html.jl-buka{overflow:hidden}';
+    document.head.appendChild(gaya);
+
+    const sedangPutar = () => panggung.classList.contains('is-playing');
+    const halamanRadio = u => /\/radio(\.html)?$/.test(u.pathname);
+
+    function gambarBar() {
+        if (!lapis) return;
+        const judul = document.getElementById('rd-now-judul').textContent || document.getElementById('rd-judul').textContent;
+        lapis.querySelector('strong').textContent = judul;
+        lapis.querySelector('small').textContent = panggung.classList.contains('is-online') ? 'LIVE STATION' : 'OFFLINE';
+        const b = lapis.querySelector('#jl-play');
+        b.setAttribute('aria-label', sedangPutar() ? 'Jeda' : 'Putar');
+        b.innerHTML = sedangPutar()
+            ? '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.3"/><rect x="14" y="5" width="4" height="14" rx="1.3"/></svg>'
+            : '<svg viewBox="0 0 24 24"><path d="M8 5.6c0-.9 1-1.5 1.8-1l9.4 6.4c.7.5.7 1.5 0 2L9.8 19.4c-.8.5-1.8-.1-1.8-1z"/></svg>';
+    }
+
+    function sembunyikan() {
+        if (!lapis) return;
+        lapis.remove(); lapis = bingkai = null;
+        document.documentElement.classList.remove('jl-buka');
+    }
+    function kembali() {
+        const adaCatatan = history.state && history.state.jelajah;
+        sembunyikan();
+        if (adaCatatan) history.back();
+    }
+
+    // Dipasang di setiap halaman yang dimuat di dalam bingkai
+    function siapkanIsi() {
+        let doc, url;
+        try { doc = bingkai.contentDocument; url = new URL(bingkai.contentWindow.location.href); } catch (e) { return; }
+        if (url.href === 'about:blank') return;
+        if (halamanRadio(url)) return kembali();
+        doc.addEventListener('click', e => {
+            const a = e.target.closest && e.target.closest('a[href]');
+            if (a && new URL(a.href, url).origin !== location.origin) { a.target = '_blank'; a.rel = 'noopener'; }
+        }, true);
+        // Video bersuara diputar -> radio dijeda supaya tidak bertabrakan
+        doc.addEventListener('play', e => { if (!e.target.muted && e.target.volume > 0 && sedangPutar()) play.click(); }, true);
+    }
+
+    function buka(href) {
+        const u = new URL(href, location.href);
+        if (halamanRadio(u)) return kembali();
+        if (!lapis) {
+            lapis = document.createElement('div');
+            lapis.id = 'jl-lapis';
+            lapis.innerHTML = '<iframe title="Halaman website" allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write" allowfullscreen></iframe>' +
+                '<div id="jl-bar"><button type="button" id="jl-play"></button><div class="jl-teks"><small></small><strong></strong></div><button type="button" id="jl-balik">Kembali ke radio</button></div>';
+            bingkai = lapis.querySelector('iframe');
+            bingkai.src = u.href;
+            bingkai.addEventListener('load', siapkanIsi);
+            document.body.appendChild(lapis);
+            document.documentElement.classList.add('jl-buka');
+            lapis.querySelector('#jl-play').addEventListener('click', () => play.click());
+            lapis.querySelector('#jl-balik').addEventListener('click', kembali);
+            history.pushState({ jelajah: true }, '');
+            gambarBar();
+        } else bingkai.contentWindow.location.href = u.href;
+    }
+
+    // Dipakai tombol "selanjutnya" di pemutar
+    window.luviaBuka = href => { if (sedangPutar()) buka(href); else location.href = href; };
+
+    document.addEventListener('click', e => {
+        if (!sedangPutar() || lapis || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const genre = e.target.closest('.card-genre-btn[onclick]');
+        const m = genre && /href='([^']+)'/.exec(genre.getAttribute('onclick'));
+        if (m) { e.preventDefault(); e.stopPropagation(); return buka(m[1]); }
+        const a = e.target.closest('a[href]');
+        if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+        const mentah = a.getAttribute('href');
+        if (mentah.charAt(0) === '#') return;
+        const u = new URL(mentah, location.href);
+        if (!/^https?:$/.test(u.protocol)) return;
+        e.preventDefault();
+        if (u.origin !== location.origin || /\/admin(\.html)?$/.test(u.pathname)) window.open(u.href, '_blank', 'noopener');
+        else if (!halamanRadio(u)) buka(u.href);
+    }, true);
+
+    // Pencarian di navbar
+    document.addEventListener('submit', e => {
+        if (!sedangPutar() || e.target.id !== 'navSearchForm') return;
+        e.preventDefault(); e.stopPropagation();
+        const q = document.getElementById('navSearchInput').value.trim();
+        if (q) buka('search.html?q=' + encodeURIComponent(q));
+    }, true);
+
+    window.addEventListener('popstate', e => { if (!(e.state && e.state.jelajah)) sembunyikan(); });
+    new MutationObserver(gambarBar).observe(panggung, { attributes: true, attributeFilter: ['class'] });
+    const judulLagu = document.getElementById('rd-now-judul');
+    new MutationObserver(gambarBar).observe(judulLagu, { childList: true });
 })();
