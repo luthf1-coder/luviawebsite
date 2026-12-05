@@ -55,7 +55,7 @@ function jawabRange(buf, range, header) {
     return new Response(buf.slice(awal, akhir + 1), { status: 206, headers: h });
 }
 
-export async function onRequestGet(context) {
+async function layani(context) {
     const { request, env } = context;
     const url = new URL(request.url);
     const id = url.searchParams.get('id') || '';
@@ -109,4 +109,12 @@ export async function onRequestGet(context) {
         try { context.waitUntil(cache.put(kunciCache, new Response(buf, { status: 200, headers: header }))); } catch (e) { /* abaikan */ }
     }
     return range ? jawabRange(buf, range, header) : new Response(buf, { status: 200, headers: header });
+}
+
+// Browser pendengar tidak perlu menyimpan lagu (cache di server Cloudflare tetap dipakai)
+export async function onRequestGet(context) {
+    const r = await layani(context);
+    const h = new Headers(r.headers);
+    h.set('Cache-Control', 'no-store');
+    return new Response(r.body, { status: r.status, headers: h });
 }
