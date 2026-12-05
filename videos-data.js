@@ -820,7 +820,10 @@ async function updateKickBadgeStatus(badgeId) {
  }
  function terapkanKartuRadio() {
      if (!dataKartuRadio || !dataLaguRadio) return;
-     const live = dataKartuRadio.aktif === true && radioAdaLagu();
+     const tutup = dataKartuRadio.tutup;
+     const menutup = !!tutup && Date.now() < tutup.selesai;
+     const live = (dataKartuRadio.aktif === true || menutup) && radioAdaLagu();
+     if (menutup && dataKartuRadio.aktif !== true) setTimeout(terapkanKartuRadio, tutup.selesai - Date.now() + 500);
      const atur = String(dataKartuRadio.kartuFoto || '').trim();
      // Hanya https atau file di dalam website sendiri
      const aman = /^https:\/\//i.test(atur) ? atur : (atur && !/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(atur) ? encodeURI(atur) : '');
@@ -2207,3 +2210,129 @@ function kirimNotifAdmin(d) {
         }).catch(() => {});
     } catch (e) {}
 }
+
+// ==============================================================================
+// JUMLAH PENONTON RADIO (realtime, angka bergulir ala YouTube)
+// Data: radio_pendengar/<uid>/<idTab> = true  (terhapus otomatis saat keluar)
+// ==============================================================================
+(function () {
+    'use strict';
+    const IKON_PENONTON = '<svg class="pn-ikon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        '<circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.6c.6-3.4 3.1-5.3 6.2-5.3s5.6 1.9 6.2 5.3"/><path d="M15.8 4.9a3.2 3.2 0 0 1 0 6.1M18.1 14.7c1.7.8 2.7 2.5 3.1 4.9"/></svg>';
+    let jumlah = null, dipantau = false;
+
+    const gaya = document.createElement('style');
+    gaya.textContent =
+        '.pn-ikon{width:1.15em;height:1.15em;flex:0 0 auto}' +
+        '.pn-angka{display:inline-flex;font-variant-numeric:tabular-nums;line-height:1.35em;height:1.35em;overflow:hidden}' +
+        '.pn-d{position:relative;display:inline-block;height:1.35em}' +
+        '.pn-d>span{display:block}.pn-d>.pn-lama{position:absolute;left:0;top:0}' +
+        '.radio-card p{white-space:normal!important}.pn-kartu .pn-ikon{display:inline-block;vertical-align:-.22em;margin-right:.32em}.pn-kartu .pn-angka{vertical-align:bottom}' +
+        '#rd-penonton{display:inline-flex;align-items:center;gap:.42em;padding:.5rem .85rem;border-radius:999px;font-size:.85rem;font-weight:600;color:#f1f1f1;background:rgba(255,255,255,.08)}' +
+        '#rd-penonton .pn-ikon{width:18px;height:18px}#rd-penonton[hidden]{display:none}';
+    document.head.appendChild(gaya);
+
+    // Hanya digit yang berubah yang bergeser: naik = ke atas, turun = ke bawah
+    function setAngka(el, n) {
+        const lama = el.dataset.n === undefined ? null : Number(el.dataset.n);
+        if (lama === n) return;
+        el.dataset.n = n;
+        const baru = n.toLocaleString('id-ID');
+        const diam = lama === null || !el.animate || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const dulu = lama === null ? '' : lama.toLocaleString('id-ID');
+        el.textContent = '';
+        Array.from(baru).forEach((huruf, i) => {
+            const kotak = document.createElement('span');
+            kotak.className = 'pn-d';
+            const isi = document.createElement('span');
+            isi.textContent = huruf;
+            kotak.appendChild(isi);
+            el.appendChild(kotak);
+            const sebelum = dulu.charAt(dulu.length - baru.length + i);
+            if (diam || sebelum === huruf) return;
+            const pergi = document.createElement('span');
+            pergi.className = 'pn-lama';
+            pergi.textContent = sebelum;
+            kotak.appendChild(pergi);
+            const arah = n > lama ? 1 : -1;
+            const opsi = { duration: 450, easing: 'cubic-bezier(.2,.7,.2,1)' };
+            isi.animate([{ transform: 'translateY(' + (100 * arah) + '%)' }, { transform: 'translateY(0)' }], opsi);
+            pergi.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(' + (-100 * arah) + '%)' }], Object.assign({ fill: 'forwards' }, opsi))
+                .onfinish = () => pergi.remove();
+        });
+    }
+
+    function siaranHidup() {
+        const kartu = document.querySelector('.radio-card .radio-badge');
+        const panggung = document.getElementById('rd-stage');
+        if (panggung) return panggung.classList.contains('is-online');
+        return !!kartu && kartu.classList.contains('badge-live');
+    }
+
+    function gambar() {
+        const hidup = siaranHidup() && jumlah !== null;
+        document.querySelectorAll('.radio-card .slider-details p, .radio-card .video-details p').forEach(p => {
+            const mode = hidup ? 'hidup' : 'mati';
+            if (p.dataset.pn !== mode) {
+                p.dataset.pn = mode;
+                p.innerHTML = hidup
+                    ? '<span class="pn-kartu">' + IKON_PENONTON + '<span class="pn-angka"></span> orang menonton • STATION</span>'
+                    : 'Offline • STATION';
+            }
+            if (hidup) setAngka(p.querySelector('.pn-angka'), jumlah);
+        });
+        document.querySelectorAll('[data-penonton]').forEach(el => {
+            el.hidden = !hidup;
+            if (!el.firstChild) el.innerHTML = IKON_PENONTON + '<span class="pn-angka"></span> penonton';
+            if (hidup) setAngka(el.querySelector('.pn-angka'), jumlah);
+        });
+    }
+
+    function pantau() {
+        if (dipantau || typeof firebase === 'undefined' || !firebase.database || !firebase.apps.length) return;
+        if (!document.querySelector('.radio-card, #rd-penonton')) return;
+        dipantau = true;
+        firebase.database().ref('radio_pendengar').on('value',
+            s => { jumlah = Object.keys(s.val() || {}).length; gambar(); },
+            e => console.error('Gagal membaca jumlah penonton:', e));
+    }
+
+    // Khusus radio.html: daftarkan perangkat ini sebagai penonton
+    function daftarHadir() {
+        const panggung = document.getElementById('rd-stage'), audio = document.getElementById('rd-audio');
+        if (!panggung || !audio || typeof firebase.auth !== 'function') return;
+        const idTab = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        let ref = null, tersambung = false;
+        const hadir = () => panggung.classList.contains('is-online') && (!audio.paused || document.visibilityState === 'visible');
+        function tulis() {
+            if (!ref || !tersambung) return;
+            if (hadir()) { ref.onDisconnect().remove(); ref.set(true).catch(e => console.error('Gagal mencatat penonton:', e.message)); }
+            else ref.remove().catch(() => {});
+        }
+        firebase.auth().onAuthStateChanged(u => {
+            if (ref) ref.remove().catch(() => {});
+            ref = u ? firebase.database().ref('radio_pendengar/' + u.uid + '/' + idTab) : null;
+            tulis();
+        });
+        firebase.database().ref('.info/connected').on('value', s => { tersambung = s.val() === true; tulis(); });
+        let terakhir = false;
+        const cek = () => { gambar(); const k = hadir(); if (k !== terakhir) { terakhir = k; tulis(); } };
+        new MutationObserver(cek).observe(panggung, { attributes: true, attributeFilter: ['class'] });
+        ['playing', 'pause', 'emptied'].forEach(n => audio.addEventListener(n, cek));
+        document.addEventListener('visibilitychange', cek);
+        window.addEventListener('pagehide', () => { if (ref) ref.remove().catch(() => {}); });
+        window.addEventListener('pageshow', e => { if (e.persisted) tulis(); });
+        cek();
+    }
+
+    // Menumpang fungsi kartu radio yang sudah ada
+    const kartuAsli = terapkanKartuRadio;
+    terapkanKartuRadio = function () { kartuAsli(); pantau(); gambar(); };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        pantauKartuRadio();
+        pantau();
+        daftarHadir();
+        gambar();
+    });
+})();
