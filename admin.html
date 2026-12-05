@@ -1044,7 +1044,14 @@ function togglePengunjung() {
                 tombolLogin(false);
                 pesanLogin(teks);
             };
-            firebase.database().ref('admins/' + user.uid).once('value').then(snap => {
+            // Sesi tersimpan kadang belum siap saat halaman baru dibuka: coba sampai 4 kali dulu
+            const bacaAdmin = ke => user.getIdToken(ke > 0)
+                .then(() => firebase.database().ref('admins/' + user.uid).once('value'))
+                .catch(err => {
+                    if (ke >= 3) throw err;
+                    return new Promise(lanjut => setTimeout(lanjut, 800 * (ke + 1))).then(() => bacaAdmin(ke + 1));
+                });
+            bacaAdmin(0).then(snap => {
                 const nilai = snap.val();
                 if (nilai === true) {
                     uidAdmin = user.uid;
@@ -3104,6 +3111,8 @@ let offSiap = false;
      // Waktu mulai sesi (batas awal live chat) hanya dicatat saat berubah dari Nonaktif ke Aktif
      if (aktif && (radData.aktif !== true || !radData.mulai)) data.mulai = firebase.database.ServerValue.TIMESTAMP;
  
+     try { RadioAdmin.lengkapi(data, radData); } catch (e) { return radPesan(e.message, '#ff6b6b'); }
+
      const tombol = radEl('rad-simpan');
      tombol.disabled = true;
      radPesan('Menyimpan...');
@@ -4082,5 +4091,6 @@ function abHapusFont(id) {
 }
 </script>
         
+<script src="admin-tambahan.js"></script>
 </body>
 </html>
