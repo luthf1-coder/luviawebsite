@@ -67,6 +67,7 @@
             <h1 id="rd-judul" class="wp-title">LUVIA MUSIC STATION LIVE</h1>
             <div class="wp-meta">
                 <button type="button" id="rd-latar" class="wp-btn rd-latar" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H5v-2a7 7 0 0 1 14 0v2h-2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z"/></svg> Putar di latar belakang</button>
+                <span id="rd-penonton" data-penonton hidden></span>
             </div>
 
             <div class="rd-now" id="rd-now" hidden>
@@ -226,10 +227,16 @@
         const gambar = new URL(alamatAman(cfg && cfg.kartuFoto) || encodeURI(IMG.radioCard), location.href).href;
         navigator.mediaSession.metadata = new MediaMetadata({
             title: (lagu && lagu.title) || (cfg && cfg.judul) || 'Radio Live',
-            artist: (lagu && lagu.artist) || 'LUVIA STUDIO TV',
-            album: 'LIVE • LUVIA STUDIO TV',
+            artist: 'LIVE STATION',
+            album: 'LUVIA STUDIO TV',
             artwork: [{ src: gambar }]
         });
+        posisiLive();
+    }
+    // Durasi "tak terhingga" = siaran langsung, jadi bilah waktu tidak bisa digeser
+    function posisiLive() {
+        if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
+        try { navigator.mediaSession.setPositionState({ duration: Infinity, position: 0, playbackRate: 1 }); } catch (e) {}
     }
     function statusSesi(s) { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s; }
     function aturTombolNotifikasi() {
@@ -239,7 +246,10 @@
         pasang('pause', jeda);
         pasang('stop', jeda);
         // Siaran langsung: tidak ada geser, ulang, sebelumnya, atau lewati
-        ['seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack'].forEach(a => pasang(a, null));
+        ['seekbackward', 'seekforward', 'previoustrack', 'nexttrack'].forEach(a => pasang(a, null));
+        pasang('seekto', posisiLive);
+        audio.addEventListener('durationchange', posisiLive);
+        audio.addEventListener('timeupdate', posisiLive);
     }
 
     // ---------- JADWAL SIARAN ----------
@@ -256,8 +266,10 @@
         const daftarLagu = Object.keys(tr).map(id => Object.assign({ id: id }, tr[id]))
             .filter(t => t && t.pakai === true && t.dur > 0 && alamatLagu(t)).sort(urut);
         const daftarJeda = Object.keys(jd.daftar || {}).map(id => Object.assign({ id: id }, jd.daftar[id]))
-            .filter(j => j && j.pakai === true && j.dur > 0 && /^https:\/\/[^\s"'<>]+$/i.test(j.url || '')).sort(urut);
+            .filter(j => j && j.pakai === true && !j.closing && j.dur > 0 && /^https:\/\/[^\s"'<>]+$/i.test(j.url || '')).sort(urut);
         return {
+            antrean: c.antrean || null,
+            tutup: c.aktif === true ? null : (c.tutup || null),
             epoch: Number(c.mulai) || 0,
             urutan: c.urutan === 'acak' ? 'acak' : 'urut',
             lagu: daftarLagu,
@@ -265,6 +277,12 @@
         };
     }
     function adaLagu() { return !!RadioJadwal.hitung(opsiJadwal(), jamServer()); }
+    // Siaran masih berjalan: aktif, atau sedang menuntaskan lagu terakhir + closing
+    function siaranJalan(c) { return c.aktif === true || !!(c.tutup && jamServer() < c.tutup.selesai); }
+    function closingBelumHabis() {
+        const t = cfg && cfg.aktif !== true && cfg.tutup;
+        return !!t && kunciAktif.indexOf('closing') === 0 && !audio.paused && !audio.ended && jamServer() < t.selesai + 8000;
+    }
 
     function bersihkanTimer() { clearTimeout(timerCoba); timerCoba = null; }
 
@@ -278,7 +296,7 @@
         const aturAwal = () => {
             audio.removeEventListener('loadedmetadata', aturAwal);
             const t = (jamServer() - x.mulai) / 1000;
-            if (t > 0.5 && isFinite(audio.duration) && t < audio.duration - 0.2) { try { audio.currentTime = t; } catch (e) {} }
+            if (t > (x.jenis === 'closing' ? 5 : 0.5) && isFinite(audio.duration) && t < audio.duration - 0.2) { try { audio.currentTime = t; } catch (e) {} }
         };
         audio.addEventListener('loadedmetadata', aturAwal);
         audio.src = url;
@@ -303,7 +321,9 @@
         if (!online) return;
         if (!offsetSiap) { if (ingin) ket('Menyinkronkan jam siaran...'); return; }
         const x = RadioJadwal.hitung(opsiJadwal(), jamServer());
-        if (!x) return;
+        if (!x) { if (!closingBelumHabis()) terapkan(); return; }
+        // Biarkan ujung lagu terakhir selesai dulu sebelum pindah ke closing
+        if (x.jenis === 'closing' && kunciAktif.indexOf('closing') !== 0 && !audio.paused && !audio.ended && audio.duration - audio.currentTime < 4) return;
         const kunci = x.kunci + '|' + (x.jenis === 'lagu' ? alamatLagu(x.item) : x.item.url);
         if (x.jenis === 'lagu' && kunciRiwayat !== x.kunci) { kunciRiwayat = x.kunci; gambarRiwayat(); }
         if (!ingin) return;
@@ -314,7 +334,7 @@
         }
         // Susul kalau terlalu jauh dari siaran (sinyal putus-putus, HP tertidur, dll.)
         const harus = (jamServer() - x.mulai) / 1000;
-        if (!audio.paused && !audio.seeking && audio.readyState >= 3 && Math.abs(audio.currentTime - harus) > 3 && harus < (audio.duration || 0) - 0.5) {
+        if (x.jenis !== 'closing' && !audio.paused && !audio.seeking && audio.readyState >= 3 && Math.abs(audio.currentTime - harus) > 3 && harus < (audio.duration || 0) - 0.5) {
             try { audio.currentTime = harus; } catch (e) {}
         }
     }
@@ -512,7 +532,7 @@
     // ---------- STATUS SIARAN ----------
     function terapkan() {
         const c = cfg || {};
-        const baru = c.aktif === true && adaLagu();
+        const baru = (siaranJalan(c) && adaLagu()) || closingBelumHabis();
         const berubah = baru !== online;
         online = baru;
         $('rd-judul').textContent = c.judul || 'LUVIA MUSIC STATION LIVE';
