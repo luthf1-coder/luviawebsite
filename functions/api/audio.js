@@ -19,11 +19,15 @@ async function lagu_terdaftar(id) {
     if (c && c.sampai > sekarang) return c;
     let hasil = { ok: false, mime: '', sampai: sekarang + 60 * 1000 };
     try {
+        let d = null;
         const r = await fetch(DB + '/radio_tracks/' + encodeURIComponent(id) + '.json');
-        if (r.ok) {
-            const d = await r.json();
-            if (d && d.src === 'drive') hasil = { ok: true, mime: String(d.mime || ''), sampai: sekarang + 10 * 60 * 1000 };
+        if (r.ok) d = await r.json();
+        // Bukan lagu? Cari di daftar putar jeda
+        if (!(d && d.src === 'drive')) {
+            const rj = await fetch(DB + '/radio_jeda/daftar.json');
+            if (rj.ok) d = Object.values((await rj.json()) || {}).find(x => x && x.src === 'drive' && x.driveId === id) || null;
         }
+        if (d && d.src === 'drive') hasil = { ok: true, mime: String(d.mime || ''), sampai: sekarang + 10 * 60 * 1000 };
     } catch (e) { /* biarkan ditolak */ }
     if (izinCache.size > 500) izinCache.clear();
     izinCache.set(id, hasil);
