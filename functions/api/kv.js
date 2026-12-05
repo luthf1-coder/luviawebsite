@@ -64,7 +64,7 @@ function jawabRange(buf, range, header) {
 
 function idSah(id) { return /^[a-z0-9]{8,40}$/.test(id); }
 
-export async function onRequestGet(context) {
+async function layani(context) {
     const { request, env } = context;
     const url = new URL(request.url);
     const id = url.searchParams.get('id') || '';
@@ -126,4 +126,12 @@ export async function onRequestDelete(context) {
     try { await env.RADIO_KV.delete('lagu:' + id); } catch (e) { return teks('Gagal menghapus: ' + (e && e.message ? e.message : ''), 502); }
     izinCache.delete(id);
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+}
+
+// Browser pendengar tidak perlu menyimpan lagu (cache di server Cloudflare tetap dipakai)
+export async function onRequestGet(context) {
+    const r = await layani(context);
+    const h = new Headers(r.headers);
+    h.set('Cache-Control', 'no-store');
+    return new Response(r.body, { status: r.status, headers: h });
 }
