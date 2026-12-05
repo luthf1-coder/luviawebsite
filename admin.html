@@ -396,7 +396,7 @@
      <div class="admin-form-group"><label>Nama audio</label><input type="text" id="jeda-nama" maxlength="80" placeholder="Contoh: Bumper Radio Luvia"></div>
      <div class="admin-form-group"><label>Cara 1: upload dari perangkat (.mp3 / .m4a / .ogg / .wav, maks 15 MB)</label>
          <input type="file" id="jeda-file" accept=".mp3,.m4a,.ogg,.wav,audio/mpeg,audio/mp4,audio/ogg,audio/wav" onchange="unggahAudioJeda(this)" disabled>
-         <p style="font-size:12px; color:#999; margin:6px 0 0;">File disimpan di Internet Archive dan bisa diakses publik.</p></div>
+         <p style="font-size:12px; color:#999; margin:6px 0 0;">File disimpan di Google Drive (folder LUVIA RADIO JEDA) dan bisa diakses siapa saja yang punya link. Tekan "Hubungkan Google Drive" dulu.</p></div>
      <div class="admin-form-group"><label>Cara 2: link audio dari internet (https://)</label>
          <input type="url" id="jeda-link" placeholder="https://.../audio.mp3">
          <button type="button" class="btn-edit" id="jeda-tambah-link" onclick="tambahLinkJeda()" disabled>➕ Tambah dari link</button></div>
@@ -3239,16 +3239,22 @@ let offSiap = false;
      jedaRef().update(ubah).catch(jedaGagal);
  }
  
- async function hapusJeda(item) {
-     const ok = await tampilKonfirmasi('Hapus "' + (item.nama || 'audio ini') + '" dari daftar jeda? File di tempat penyimpanannya tidak ikut terhapus.',
-         { judul: 'Hapus audio jeda', ya: 'Hapus', bahaya: true });
-     if (ok) jedaRef('daftar/' + item.id).remove().then(() => jedaPesan('Audio jeda dihapus dari daftar.')).catch(jedaGagal);
- }
+async function hapusJeda(item) {
+    const diDrive = item.src === 'drive' && !!item.driveId;
+    const ok = await tampilKonfirmasi('Hapus "' + (item.nama || 'audio ini') + '" dari daftar jeda? ' + (diDrive ? 'File di Google Drive juga dihapus.' : 'File di tempat penyimpanannya tidak ikut terhapus.'),
+        { judul: 'Hapus audio jeda', ya: 'Hapus', bahaya: true });
+    if (!ok) return;
+    try {
+        if (diDrive) { jedaPesan('Menghapus dari Google Drive...'); await drvHapusDrive(item.driveId); }
+        await jedaRef('daftar/' + item.id).remove();
+        jedaPesan('Audio jeda dihapus.');
+    } catch (err) { jedaPesan('Gagal menghapus: ' + err.message, '#ff6b6b'); }
+}
  
- function tambahJeda(nama, url, dur) {
+ function tambahJeda(nama, url, dur, tambahan) {
      const urutan = daftarJeda().reduce((m, x) => Math.max(m, x.urutan || 0), 0) + 1;
      const id = 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-     return jedaRef('daftar/' + id).set({ nama: nama.slice(0, 80), url: url, dur: dur, urutan: urutan, pakai: true }).then(() => {
+     return jedaRef('daftar/' + id).set(Object.assign({ nama: nama.slice(0, 80), url: url, dur: dur, urutan: urutan, pakai: true }, tambahan || {})).then(() => {
          radEl('jeda-nama').value = '';
          radEl('jeda-link').value = '';
          jedaPesan('✅ Audio jeda ditambahkan. Coba putar di daftar bawah.', '#53fc18');
@@ -3266,33 +3272,55 @@ let offSiap = false;
      ukurDurasi(url).then(dur => tambahJeda(nama, url, dur)).catch(err => jedaPesan('Gagal: ' + err.message, '#ff6b6b')).finally(() => { tombol.disabled = false; });
  }
  
- function unggahAudioJeda(input) {
-     const berkas = input.files && input.files[0];
-     if (!berkas) return;
-     const batal = teks => { input.value = ''; jedaPesan(teks, '#ff6b6b'); };
-     if (!/\.(mp3|m4a|ogg|wav)$/i.test(berkas.name)) return batal('Pilih file .mp3, .m4a, .ogg, atau .wav');
-     if (berkas.size > 15 * 1024 * 1024) return batal('Ukuran audio maksimal 15 MB.');
-     const user = firebase.auth().currentUser;
-     if (!user) return batal('Sesi admin habis. Muat ulang halaman lalu login lagi.');
-     const nama = radEl('jeda-nama').value.trim() || berkas.name.replace(/\.[^.]+$/, '');
- 
-     input.disabled = true;
-     jedaPesan('Mengupload audio, tunggu sebentar...');
-     let durJeda = 0;
-     ukurDurasi(berkas).then(d => { durJeda = d; return user.getIdToken(); }).then(token => fetch('/api/upload', {
-         method: 'PUT',
-         headers: { 'X-File-Name': encodeURIComponent(berkas.name), 'Authorization': 'Bearer ' + token, 'Content-Type': berkas.type || 'application/octet-stream' },
-         body: berkas
-     })).then(async r => {
-         const teks = await r.text();
-         if (!r.ok) throw new Error(teks || ('kode ' + r.status));
-         const url = JSON.parse(teks).url;
-         if (!url) throw new Error('Respons server tidak dikenali');
-         await tambahJeda(nama, url, durJeda);
-         jedaPesan('✅ Audio jeda terupload. Internet Archive kadang butuh beberapa menit sebelum audionya bisa diputar.', '#53fc18');
-     }).catch(err => jedaPesan('Upload gagal: ' + err.message, '#ff6b6b'))
-       .finally(() => { input.value = ''; input.disabled = false; });
-     }
+// Folder khusus audio jeda, sejajar dengan folder "LUVIA RADIO"
+function drvFolderJeda() {
+    const sudah = radData.driveJedaFolderId;
+    const buat = () => drvApi('https://www.googleapis.com/drive/v3/files?fields=id', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'LUVIA RADIO JEDA', mimeType: 'application/vnd.google-apps.folder' })
+    }).then(f => firebase.database().ref('radio_config').update({ driveJedaFolderId: f.id }).then(() => { radData.driveJedaFolderId = f.id; return f.id; }));
+    if (!sudah) return buat();
+    return drvApi('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(sudah) + '?fields=id,trashed')
+        .then(f => (f && !f.trashed) ? f.id : buat())
+        .catch(err => (err.kode === 404 ? buat() : Promise.reject(err)));
+}
+
+function unggahAudioJeda(input) {
+    const berkas = input.files && input.files[0];
+    if (!berkas) return;
+    const batal = teks => { input.value = ''; jedaPesan(teks, '#ff6b6b'); };
+    const ext = (berkas.name.split('.').pop() || '').toLowerCase();
+    if (!/^(mp3|m4a|ogg|wav)$/.test(ext)) return batal('Pilih file .mp3, .m4a, .ogg, atau .wav');
+    if (berkas.size > 15 * 1024 * 1024) return batal('Ukuran audio maksimal 15 MB.');
+    if (!firebase.auth().currentUser) return batal('Sesi admin habis. Muat ulang halaman lalu login lagi.');
+    if (!drvToken || Date.now() >= drvTokenSampai) return batal('Tekan dulu tombol "Hubungkan Google Drive" (di bagian lagu, di atas), lalu pilih file lagi.');
+    const nama = radEl('jeda-nama').value.trim() || berkas.name.replace(/\.[^.]+$/, '');
+    const mime = DRV_MIME[ext];
+    const bar = document.createElement('div');
+    bar.style.cssText = 'height:8px; width:0; background:#53fc18; border-radius:4px; margin-top:6px;';
+
+    input.disabled = true;
+    jedaPesan('Mengupload audio ke Google Drive, tunggu sebentar...');
+    radEl('jeda-pesan').appendChild(bar);
+
+    (async () => {
+        const dur = await ukurDurasi(berkas);
+        const folder = await drvFolderJeda();
+        const f = await drvKirim(berkas, mime, folder, berkas.name.replace(/[\r\n]/g, ' ').slice(0, 150), bar);
+        try {
+            await drvApi('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.id) + '/permissions?fields=id', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'reader', type: 'anyone' })
+            });
+            const url = location.origin + '/api/audio?id=' + encodeURIComponent(f.id);
+            await tambahJeda(nama, url, dur, { src: 'drive', driveId: f.id, mime: mime });
+        } catch (err) {
+            await drvHapusDrive(f.id).catch(() => {});
+            throw err;
+        }
+        jedaPesan('✅ Audio jeda tersimpan di Google Drive. Coba putar di daftar bawah.', '#53fc18');
+    })().catch(err => jedaPesan('Upload gagal: ' + err.message, '#ff6b6b'))
+        .finally(() => { input.value = ''; input.disabled = false; });
+}
  
  // ===== LAGU RADIO: Google Drive (+ link langsung) =====
  // Data: radio_tracks/<id> = { src:'drive'|'link', title, artist, dur(detik), size(byte), mime, url (link), pakai, urutan }
