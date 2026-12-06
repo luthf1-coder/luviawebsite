@@ -4391,3 +4391,10 @@ footer { box-shadow: 0 -10px 34px rgba(140,82,255,.12); border-top: 1px solid rg
     background: linear-gradient(90deg, transparent, rgba(255,255,255,.24) 15%, rgba(255,255,255,.24) 85%, transparent);
 }
 .stream-title:empty { display: none; }
+
+
+/* halaman pencarian: tulisan terbaca di atas banner paralaks */
+.page-search .kanal-lapis .stream-title,
+.page-search .kanal-lapis .sr-ringkas {
+    text-shadow: 0 2px 16px rgba(10,9,16,.9), 0 0 3px rgba(10,9,16,.6);
+}
