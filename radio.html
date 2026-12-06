@@ -184,11 +184,14 @@
     function putarVisual() {
         // Video hanya jalan kalau pendengar sudah menekan putar (ikut audio)
         if (!ingin || video.hidden || document.hidden) return;
+        if (audio.paused || audio.readyState < 3) return;   // tunggu audio benar-benar berbunyi
         video.muted = true;
         const p = video.play();
         if (p) p.catch(() => {});
     }
     function hentikanVisual() { if (!video.paused) video.pause(); }
+    // Video mulai dimuat diam-diam selagi audio memuat, tapi belum diputar
+    function siapkanVideo() { if (!video.hidden && video.preload !== 'auto') video.preload = 'auto'; }
     function gambarVisual() {
         const c = cfg || {};
         const videoUrl = alamatAman(c.visualVideo);
@@ -354,7 +357,7 @@
     function mulai() {
         if (!online) return;
         ingin = true; gagalKunci = ''; gagalJumlah = 0; kunciAktif = '';
-        gambarTombol(); putarVisual(); statusSesi('playing'); sinkron(); infoNotifikasi();
+        gambarTombol(); siapkanVideo(); statusSesi('playing'); sinkron(); infoNotifikasi();
     }
     function jeda() {
         ingin = false; bersihkanTimer(); audio.pause(); hentikanVisual(); kunciAktif = '';
@@ -372,9 +375,9 @@
         gagalJumlah = 0; gagalKunci = ''; putarVisual(); statusSesi('playing'); infoNotifikasi();
         ket(lagu ? 'Sedang mendengarkan siaran langsung.' : 'Jeda sebentar, lagu berikutnya segera diputar.');
     });
-    audio.addEventListener('waiting', () => { if (ingin) ket('Memuat siaran...'); });
+    audio.addEventListener('waiting', () => { if (ingin) { ket('Memuat siaran...'); hentikanVisual(); } });
     audio.addEventListener('error', () => { if (ingin) gagalMuat(); });
-    audio.addEventListener('stalled', () => { if (ingin && audio.readyState < 3) ket('Memuat siaran...'); });
+    audio.addEventListener('stalled', () => { if (ingin && audio.readyState < 3) { ket('Memuat siaran...'); hentikanVisual(); } });
     audio.addEventListener('ended', () => { if (ingin) sinkron(); });   // langsung lanjut ke item berikutnya
     // Dijeda dari luar halaman (telepon masuk, headset dicabut, dll.)
     audio.addEventListener('pause', () => {
@@ -408,7 +411,7 @@
 
     firebase.auth().onAuthStateChanged(u => {
         uid = u ? u.uid : null;
-        document.querySelectorAll('.lc-msg').forEach(el => el.classList.toggle('lc-own', !!uid && el.dataset.uid === uid && (el.dataset.admin !== '1' || IS_ADMIN_BROWSER)));
+        document.querySelectorAll('.lc-msg').forEach(el => el.classList.toggle('lc-own', !!uid && el.dataset.uid === uid && el.dataset.dev === DEV_ID && (el.dataset.admin !== '1' || IS_ADMIN_BROWSER)));
         if (!u) firebase.auth().signInAnonymously().catch(e => console.error('Login anonim gagal:', e));
     });
 
@@ -421,11 +424,12 @@
     function isiPesan(el, key, c) {
         const nama = c.name || 'Anonim';
         const jam = c.timestamp ? new Date(c.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
-        el.className = 'lc-msg' + (uid && c.uid === uid && (!c.isAdmin || IS_ADMIN_BROWSER) ? ' lc-own' : '') + (c.isAdmin ? ' lc-admin' : '');
+        el.className = 'lc-msg' + (uid && c.uid === uid && c.dev === DEV_ID && (!c.isAdmin || IS_ADMIN_BROWSER) ? ' lc-own' : '') + (c.isAdmin ? ' lc-admin' : '');
         el.id = 'chat-' + key;
         el.dataset.key = key;
         el.dataset.uid = c.uid || '';
         el.dataset.admin = c.isAdmin ? '1' : '';
+        el.dataset.dev = c.dev || '';
         el.innerHTML = `
             ${buatAvatar(nama, { kelas: 'lc-ava', ukuran: 24, admin: !!c.isAdmin })}
             <div class="lc-txt">
@@ -522,6 +526,7 @@
 
         const untukAdmin = !info.isAdmin && tombolAdminAktif('lc-untuk-admin');
         const data = { name: info.nama, text: teks, uid: uid, timestamp: firebase.database.ServerValue.TIMESTAMP };
+        data.dev = DEV_ID;
         if (info.isAdmin) data.isAdmin = true;
         if (untukAdmin) data.forAdmin = true;
         chatRef.push(data).then(() => {
