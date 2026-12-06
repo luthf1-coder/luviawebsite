@@ -2336,3 +2336,158 @@ function kirimNotifAdmin(d) {
         gambar();
     });
 })();
+
+
+// =====================================================================
+// BLOK 10: TAMBAHAN LUVIA (kode perangkat, hemat RAM, header kanal, geser hero)
+// =====================================================================
+
+// Kode unik perangkat/browser ini. Dipakai supaya tombol edit/hapus chat
+// hanya muncul di perangkat yang menulis pesan.
+const DEV_ID = (function () {
+    try {
+        var d = localStorage.getItem('luvia_dev_id');
+        if (!d) {
+            d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+            localStorage.setItem('luvia_dev_id', d);
+        }
+        return d;
+    } catch (e) { return 'x' + Math.random().toString(36).slice(2, 12); }
+})();
+
+(function () {
+    'use strict';
+    if (typeof HALAMAN_ADMIN !== 'undefined' && HALAMAN_ADMIN) return;   // halaman admin tidak disentuh
+
+    function siap(fn) {
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+        else fn();
+    }
+
+    // ---------- 1. JEDA ANIMASI YANG TIDAK TERLIHAT ----------
+    siap(function () {
+        if (!('IntersectionObserver' in window)) return;
+        var io = new IntersectionObserver(function (daftar) {
+            daftar.forEach(function (it) { it.target.classList.toggle('fx-luar', !it.isIntersecting); });
+        }, { rootMargin: '120px 0px' });
+        function pantau() {
+            document.querySelectorAll('.lvx-item, .wp-player-card').forEach(function (el) {
+                if (el.getAttribute('data-luar')) return;
+                el.setAttribute('data-luar', '1');
+                io.observe(el);
+            });
+        }
+        pantau();
+        setTimeout(pantau, 1500);
+    });
+
+    // ---------- 2. TOTAL UPLOAD DI HEADER KANAL ----------
+    function isiTotalKanal() {
+        var el = document.getElementById('kanal-total');
+        if (!el) return;
+        if (el.getAttribute('data-tipe') === 'video') {
+            try { if (typeof videoList !== 'undefined') el.textContent = videoList.length; } catch (e) {}
+        } else {
+            var n = document.querySelectorAll('#instagram-grid .grid-item').length;
+            if (n) el.textContent = n;
+        }
+    }
+    siap(function () {
+        isiTotalKanal();
+        var grid = document.getElementById('instagram-grid');
+        if (grid && window.MutationObserver) new MutationObserver(isiTotalKanal).observe(grid, { childList: true });
+    });
+    window.addEventListener('videoDataReady', isiTotalKanal);
+    window.addEventListener('load', isiTotalKanal);
+
+    // ---------- 3. HERO BERANDA: GAMBAR BERTAHAP + GESER ----------
+    function muatBgHero(i) {
+        var items = document.querySelectorAll('#carousel-inner .carousel-item');
+        if (!items.length) return;
+        [i, i + 1, i - 1].forEach(function (k) {
+            var it = items[(k + items.length) % items.length];
+            var bg = it && it.querySelector('.carousel-bg[data-bg]');
+            if (!bg) return;
+            bg.style.backgroundImage = "url('" + bg.getAttribute('data-bg') + "')";
+            bg.removeAttribute('data-bg');
+        });
+    }
+
+    function pasangGeserHero() {
+        var hero = document.getElementById('hero-carousel');
+        var inner = document.getElementById('carousel-inner');
+        if (!hero || !inner || hero.getAttribute('data-geser')) return;
+        hero.setAttribute('data-geser', '1');
+
+        // geser jari versi lama di index.html dimatikan supaya tidak dobel
+        try { window.handleSwipeGesture = function () {}; } catch (e) {}
+
+        // gambar slide dimuat bertahap
+        if (typeof window.updateCarousel === 'function') {
+            var asli = window.updateCarousel;
+            window.updateCarousel = function () {
+                var h = asli.apply(this, arguments);
+                try { muatBgHero(currentSlide); } catch (e) {}
+                return h;
+            };
+        }
+        if (window.MutationObserver) new MutationObserver(function () { muatBgHero(0); }).observe(inner, { childList: true });
+        muatBgHero(0);
+
+        var x0 = 0, y0 = 0, dx = 0, t0 = 0, pid = null;
+        var siapGeser = false, sedangGeser = false, barusGeser = false;
+        hero.style.touchAction = 'pan-y';          // gulir naik-turun tetap normal di HP
+        hero.style.cursor = 'grab';
+        hero.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+        hero.addEventListener('pointerdown', function (e) {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            siapGeser = true; sedangGeser = false; pid = e.pointerId;
+            x0 = e.clientX; y0 = e.clientY; dx = 0; t0 = Date.now();
+        });
+
+        hero.addEventListener('pointermove', function (e) {
+            if (!siapGeser || e.pointerId !== pid) return;
+            dx = e.clientX - x0;
+            var dy = e.clientY - y0;
+            if (!sedangGeser) {
+                if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
+                sedangGeser = true;
+                try { hero.setPointerCapture(pid); } catch (er) {}
+                inner.style.transition = 'none';
+                hero.style.cursor = 'grabbing';
+                try { clearInterval(slideInterval); } catch (er) {}
+            }
+            var px = dx;
+            var diUjung = (currentSlide === 0 && dx > 0) || (currentSlide === totalSlides - 1 && dx < 0);
+            if (diUjung) px = dx * 0.3;            // di ujung terasa "tertahan"
+            inner.style.transform = 'translateX(calc(-' + (currentSlide * 100) + '% + ' + px + 'px))';
+        });
+
+        function lepas() {
+            if (!siapGeser) return;
+            siapGeser = false;
+            if (!sedangGeser) return;
+            sedangGeser = false;
+            barusGeser = true;
+            setTimeout(function () { barusGeser = false; }, 80);
+            hero.style.cursor = 'grab';
+            inner.style.transition = '';           // kembalikan animasi bawaan
+            var lebar = hero.clientWidth || 1;
+            var cepat = Math.abs(dx) / Math.max(1, Date.now() - t0) > 0.5;
+            var cukup = Math.abs(dx) > lebar * 0.18 || (cepat && Math.abs(dx) > 30);
+            if (cukup && dx < 0 && currentSlide < totalSlides - 1) nextSlide();
+            else if (cukup && dx > 0 && currentSlide > 0) prevSlide();
+            else updateCarousel();
+            resetInterval();
+        }
+        hero.addEventListener('pointerup', lepas);
+        hero.addEventListener('pointercancel', lepas);
+        // setelah menggeser, jangan ikut "mengklik" tombol/tautan di bawah jari
+        hero.addEventListener('click', function (e) {
+            if (barusGeser) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
+    }
+    // dipasang setelah semua script halaman selesai dimuat
+    window.addEventListener('load', pasangGeserHero);
+})();
