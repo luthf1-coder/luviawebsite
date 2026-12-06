@@ -4332,30 +4332,31 @@ footer { box-shadow: 0 -10px 34px rgba(140,82,255,.12); border-top: 1px solid rg
     :is(.videos-page-grid, .video-grid, .instagram-grid, .sr-post-grid) > * { animation: none !important; }
 }
 
+/* hero beranda bisa digeser dengan mouse/jari */
+.hero-carousel { -webkit-user-select: none; user-select: none; }
+
+
 /* =====================================================
-   BLOK 9: HEADER KANAL + BANNER TERTUTUP LAPISAN (videos.html & posts.html)
-   Lapisan 1 = banner (diam di tempat). Lapisan 2 = identitas + daftar (naik menutupi banner).
+   BLOK 9 (REVISI): TANDA PENGENAL KANAL + BANNER PARALAKS (videos.html & posts.html)
+   Banner = lapisan belakang: diam di tempat, perlahan naik, membesar sedikit dan memudar.
+   Tanda pengenal + daftar = lapisan depan: bergulir normal di atasnya.
+   Latar TIDAK diberi warna: yang tampak tetap gelembung cahaya halaman, sama seperti dulu.
    ===================================================== */
-.hero-banner-full:has(+ .kanal-lapis) { position: sticky; top: var(--nav-h); z-index: 0; }
+.hero-banner-full.par { position: sticky; top: var(--nav-h); z-index: 0; }
+.hero-banner-full.par .hero-banner-bg { transform-origin: 50% 0; will-change: transform, opacity; }
 
 .kanal-lapis.page-stream-container {
     position: relative; z-index: 2;
     margin-top: -3.5rem !important;
     padding: 1.5rem 0 2rem !important;
-    border-radius: 1.75rem 1.75rem 0 0;
-    background: linear-gradient(180deg, rgba(10,9,16,.55) 0, rgba(10,9,16,.93) 5rem, rgba(10,9,16,.98) 100%);
-}
-/* tepi atas berupa lembaran kaca yang meluncur di atas banner */
-.kanal-lapis.page-stream-container::before {
-    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 7rem; z-index: -1; pointer-events: none;
-    border-radius: 1.75rem 1.75rem 0 0;
-    border-top: 1px solid rgba(255,255,255,.24);
-    background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0));
-    -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
-    -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent);
 }
 @media (max-width: 768px) {
     .kanal-lapis.page-stream-container { margin-top: -2.5rem !important; }
+}
+/* pastikan tidak ada kotak gelap di belakang tanda pengenal & filter */
+.kanal-lapis, .kanal-lapis .container, .kanal-id, .kanal-lapis .filter-wrapper {
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
 
 .kanal-id { padding: 0; }
@@ -4364,25 +4365,29 @@ footer { box-shadow: 0 -10px 34px rgba(140,82,255,.12); border-top: 1px solid rg
     flex: 0 0 auto; width: 4px; align-self: stretch; border-radius: 4px;
     background: linear-gradient(180deg, #8c52ff, #ff914d); box-shadow: 0 0 14px rgba(140,82,255,.55);
 }
+/* ukuran bisa diubah dari admin.html (menu Tanda Pengenal Kanal); kosong = ukuran otomatis di bawah */
 .kanal-logo {
-    flex: 0 0 auto; width: clamp(4.6rem, 13vw, 9rem); height: clamp(4.6rem, 13vw, 9rem);
-    border-radius: 50%; object-fit: cover; background: #14111f;
+    flex: 0 0 auto;
+    width: var(--kanal-logo, clamp(4.6rem, 13vw, 9rem)); height: var(--kanal-logo, clamp(4.6rem, 13vw, 9rem));
+    border-radius: 50%; object-fit: cover;
     border: 1px solid rgba(255,255,255,.30);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 4px rgba(255,255,255,.05), 0 12px 36px rgba(140,82,255,.45);
 }
 .kanal-info { min-width: 0; }
 .kanal-nama {
-    font-size: clamp(1.25rem, 1rem + 1.6vw, 2.2rem); font-weight: 700; line-height: 1.15;
+    font-size: var(--kanal-nama, clamp(1.25rem, 1rem + 1.6vw, 2.2rem)); font-weight: 700; line-height: 1.15;
     margin: 0 0 .4rem; text-transform: none; letter-spacing: -.015em;
+    text-shadow: 0 2px 16px rgba(10,9,16,.9), 0 0 3px rgba(10,9,16,.6);
 }
-.kanal-stat { font-size: .9rem; color: #cfcfd8; }
+.kanal-stat { font-size: .9rem; color: #e4e4ec; text-shadow: 0 1px 10px rgba(10,9,16,.9); }
 .kanal-stat b { color: #fff; font-weight: 700; }
-.kanal-desk { margin: 1rem 0 0; font-size: .92rem; line-height: 1.6; color: #d8d8e2; max-width: 60rem; }
+.kanal-desk {
+    margin: 1rem 0 0; font-size: var(--kanal-desk, .92rem); line-height: 1.6; color: #ececf3;
+    max-width: 60rem; white-space: pre-line;
+    text-shadow: 0 1px 12px rgba(10,9,16,.9), 0 0 3px rgba(10,9,16,.55);
+}
 .kanal-garis {
     border: 0; height: 1px; margin: 1.25rem 0 1.5rem;
     background: linear-gradient(90deg, transparent, rgba(255,255,255,.24) 15%, rgba(255,255,255,.24) 85%, transparent);
 }
 .stream-title:empty { display: none; }
-
-/* hero beranda bisa digeser dengan mouse/jari */
-.hero-carousel { -webkit-user-select: none; user-select: none; }
