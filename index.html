@@ -220,7 +220,7 @@
                 innerHtml += `
                     <div class="carousel-item">
                         <!-- Gambar Background -->
-                        <div class="carousel-bg" style="background-image: url('${vid.thumb}')"></div>
+                        <div class="carousel-bg" ${index < 2 ? `style="background-image: url('${vid.thumb}')"` : `data-bg="${vid.thumb}"`}></div>
                         
                         <!-- Overlay Teks & Tombol -->
 <div class="carousel-overlay">
