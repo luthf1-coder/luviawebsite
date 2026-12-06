@@ -24,7 +24,7 @@
             <section class="wp-player-card">
                 <div class="rd-stage yt-player" id="rd-stage" tabindex="0">
                     <img id="rd-foto" class="rd-visual" alt="" hidden>
-                    <video id="rd-video" class="rd-visual" muted loop playsinline preload="auto" disablepictureinpicture hidden></video>
+                    <video id="rd-video" class="rd-visual" muted loop playsinline preload="metadata" disablepictureinpicture hidden></video>
                     <img id="rd-offline" class="rd-visual" alt="Siaran radio sedang tidak aktif" hidden>
                     <div class="yt-shade"></div>
                     <div class="yt-spinner"></div>
@@ -182,8 +182,13 @@
 
     // ---------- TAMPILAN ----------
     function putarVisual() {
-        if (!video.hidden && !document.hidden) { video.muted = true; const p = video.play(); if (p) p.catch(() => {}); }
+        // Video hanya jalan kalau pendengar sudah menekan putar (ikut audio)
+        if (!ingin || video.hidden || document.hidden) return;
+        video.muted = true;
+        const p = video.play();
+        if (p) p.catch(() => {});
     }
+    function hentikanVisual() { if (!video.paused) video.pause(); }
     function gambarVisual() {
         const c = cfg || {};
         const videoUrl = alamatAman(c.visualVideo);
@@ -194,7 +199,13 @@
         pasangSumber(video, pakaiVideo ? videoUrl : '');
         if (!foto.hidden) pasangSumber(foto, alamatAman(c.visualFoto) || encodeURI(IMG.radioCard));
         if (!offImg.hidden) pasangSumber(offImg, alamatAman(c.offlineFoto) || encodeURI(IMG.radioOffline));
-        if (pakaiVideo) putarVisual(); else video.pause();
+        if (pakaiVideo) {
+            video.setAttribute('poster', alamatAman(c.kartuFoto) || encodeURI(IMG.radioCard));
+            if (ingin) putarVisual(); else hentikanVisual();
+        } else {
+            video.removeAttribute('poster');
+            hentikanVisual();
+        }
     }
     function gambarTombol() {
         const b = $('rd-play');
@@ -343,22 +354,22 @@
     function mulai() {
         if (!online) return;
         ingin = true; gagalKunci = ''; gagalJumlah = 0; kunciAktif = '';
-        gambarTombol(); statusSesi('playing'); sinkron(); infoNotifikasi();
+        gambarTombol(); putarVisual(); statusSesi('playing'); sinkron(); infoNotifikasi();
     }
     function jeda() {
-        ingin = false; bersihkanTimer(); audio.pause(); kunciAktif = '';
+        ingin = false; bersihkanTimer(); audio.pause(); hentikanVisual(); kunciAktif = '';
         gambarTombol(); statusSesi('paused');
         if (online) ket('Dijeda. Tekan putar untuk kembali ke siaran saat ini.');
     }
     function berhentiTotal() {
         ingin = false; kunciAktif = ''; bersihkanTimer();
-        audio.pause(); audio.removeAttribute('src'); audio.load();
+        audio.pause(); hentikanVisual(); audio.removeAttribute('src'); audio.load();
         if ('mediaSession' in navigator) { navigator.mediaSession.metadata = null; statusSesi('none'); }
     }
 
     audio.addEventListener('playing', () => {
         if (!ingin) { audio.pause(); return; }
-        gagalJumlah = 0; gagalKunci = ''; statusSesi('playing'); infoNotifikasi();
+        gagalJumlah = 0; gagalKunci = ''; putarVisual(); statusSesi('playing'); infoNotifikasi();
         ket(lagu ? 'Sedang mendengarkan siaran langsung.' : 'Jeda sebentar, lagu berikutnya segera diputar.');
     });
     audio.addEventListener('waiting', () => { if (ingin) ket('Memuat siaran...'); });
