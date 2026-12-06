@@ -8,6 +8,7 @@
     <title>PEMUTAR VIDEO - LUVIA STUDIO OFFICIAL TV</title>
     <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="komentar-fix.css" />
     <link rel="icon" type="image/png" data-img="logoBulat">
 
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -559,7 +560,7 @@
             let h = '<div class="yt-comment-wrapper" id="comment-' + id + '">' +
                 buatAvatar(namaKomentar(c), { kelas: kelasAva, admin: !!c.isAdmin }) +
                 '<div class="comment-content">' +
-                    '<div class="comment-header"><span class="comment-name">@' + escHtmlGlobal(namaKomentar(c)) + '</span>' + lencana + badgeUntukAdmin(c) +
+                    '<div class="comment-header"><span class="comment-who"><span class="comment-name">@' + escHtmlGlobal(namaKomentar(c)) + '</span>' + lencana + badgeUntukAdmin(c) + '</span>' +
                     '<span class="comment-time">' + waktuLalu(c.timestamp) + '</span></div>' +
                     '<div class="comment-text">' + escHtmlGlobal(c.text) + '</div>' +
                     '<div class="comment-actions">' +
@@ -573,7 +574,7 @@
                 h += '<div class="reply-form-container" id="reply-form-' + id + '" style="display:none;">' +
                         buatAvatar('', { kelas: 'comment-avatar avatar-sm' }) +
                         '<div style="flex:1;">' +
-                            ((IS_ADMIN_BROWSER || ambilNama()) ? '' : '<input type="text" id="reply-name-' + id + '" placeholder="Nama pengguna..." maxlength="24" class="reply-input-name">') +
+                            ((IS_ADMIN_BROWSER || ambilNama()) ? '' : '<input type="text" id="reply-name-' + id + '" placeholder="Nama pengguna..." maxlength="16" class="reply-input-name">') +
                             '<textarea id="reply-text-' + id + '" placeholder="Balas komentar..."></textarea>' +
                             '<div class="form-actions" style="margin-top:5px;">' +
                                 '<span class="ta-wrap">' + htmlTombolAdmin('reply-admin-' + id) + '</span>' +
