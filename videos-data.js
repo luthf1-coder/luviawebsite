@@ -914,7 +914,7 @@ function renderSliderRecommendations(containerId, list = videoList) {
             const uploadTime = vid.uploadDate ? timeAgoFormated(vid.uploadDate) : '';
             
             card.innerHTML = `
-                <div class="thumb-box"><img src="${vid.thumb}" alt="${vid.title}"></div>
+                <div class="thumb-box"><img loading="lazy" decoding="async" src="${vid.thumb}" alt="${vid.title}"></div>
                 <div class="slider-details">
                     <h3>${vid.title}</h3>
                     <p>
@@ -951,7 +951,7 @@ function renderTrendingRecommendations(containerId, list = videoList) {
         const uploadTime = vid.uploadDate ? timeAgoFormated(vid.uploadDate) : '';
         
         card.innerHTML = `
-            <div class="thumb-box"><img src="${vid.thumb}" alt="${vid.title}"><span class="rank-num">${i + 1}</span></div>
+            <div class="thumb-box"><img loading="lazy" decoding="async" src="${vid.thumb}" alt="${vid.title}"><span class="rank-num">${i + 1}</span></div>
             <div class="slider-details">
                 <h3>${vid.title}</h3>
                 <p>
@@ -992,7 +992,7 @@ function renderGridRecommendations(containerId, list = videoList) {
         
         card.innerHTML = `
             <div class="thumb-box">
-                <img src="${vid.thumb}" alt="${vid.title}">
+                <img loading="lazy" decoding="async" src="${vid.thumb}" alt="${vid.title}">
             </div>
             <div class="video-details">
                 <h3>${vid.title}</h3>
@@ -1043,7 +1043,7 @@ function renderAllVideosPage(containerId, list = videoList) {
         const uploadTime = vid.uploadDate ? timeAgoFormated(vid.uploadDate) : '';
         
         card.innerHTML = `
-            <div class="thumb-box"><img src="${vid.thumb}" alt="${vid.title}"></div>
+            <div class="thumb-box"><img loading="lazy" decoding="async" src="${vid.thumb}" alt="${vid.title}"></div>
             <div class="video-details">
                 <h3>${vid.title}</h3>
                 <p>
@@ -1126,7 +1126,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const vid = x.vid;
                         html += `
                             <a href="watch.html?id=${vid.id}" class="search-result-item">
-                                <img src="${vid.thumb}" alt="Thumbnail">
+                                <img loading="lazy" decoding="async" src="${vid.thumb}" alt="Thumbnail">
                                 <div class="search-result-info">
                                     <h4>${vid.title}</h4>
                                     <p><span class="sr-tipe sr-tipe-video">Video</span> ${vid.genre || 'Umum'} • <span id="search-view-${vid.id}">Memuat...</span></p>
