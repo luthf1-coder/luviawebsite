@@ -390,7 +390,7 @@ function namaTerlarang(nama) {
 // Dipakai semua form komentar/chat.  Mengembalikan { ok, nama, isAdmin, pesan }
 function siapkanPengirim(namaInput) {
     if (IS_ADMIN_BROWSER) return { ok: true, nama: ADMIN_PROFIL.nama, isAdmin: true };
-    const nama = String(namaInput || '').trim().slice(0, 24);
+    const nama = String(namaInput || '').trim().slice(0, 16);
     if (!nama) return { ok: false, pesan: 'Isi nama pengguna dulu ya.' };
     if (namaTerlarang(nama)) return { ok: false, pesan: 'Nama itu tidak boleh dipakai (khusus admin). Silakan pakai nama pengguna lain.' };
     return { ok: true, nama: nama, isAdmin: false };
@@ -1588,7 +1588,7 @@ function ambilNama() {
            bacaLokal('luvia_live_chat_name') || bacaLokal('luvia_chat_name') || '';
 }
 function simpanNama(n) {
-    simpanLokal(KUNCI_NAMA, String(n || '').trim().slice(0, 24));
+    simpanLokal(KUNCI_NAMA, String(n || '').trim().slice(0, 16));
 }
 
 // Menggambar kolom nama gaya "Komentar sebagai NAMA · ganti" di dalam <div id=wadahId>.
@@ -1601,7 +1601,7 @@ function pasangKolomNama(wadahId, inputId, label) {
     wadah.innerHTML =
         '<div class="kn-who" style="display:none;"></div>' +
         '<div class="kn-edit">' +
-            '<input type="text" id="' + inputId + '" placeholder="Nama pengguna..." maxlength="24" autocomplete="off">' +
+            '<input type="text" id="' + inputId + '" placeholder="Nama pengguna..." maxlength="16" autocomplete="off">' +
             '<button type="button" class="kn-batal" aria-label="Batal" title="Batal">' + icon(IKON.tutup) + '</button>' +
         '</div>';
 
@@ -1812,7 +1812,7 @@ function formatTanggalNama(ts) {
 
 // Mendaftarkan / mengganti nama pengguna.  Mengembalikan Promise<{ok, nama, pesan}>
 async function tetapkanNama(namaInput) {
-    const nama = String(namaInput || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+    const nama = String(namaInput || '').trim().replace(/\s+/g, ' ').slice(0, 16);
     const kunci = kunciNama(nama);
     if (kunci.length < 3) return { ok: false, pesan: 'Nama pengguna minimal 3 huruf atau angka.' };
     if (typeof firebase === 'undefined' || !firebase.apps.length) return { ok: false, pesan: 'Tidak dapat memeriksa nama pengguna sekarang. Coba lagi.' };
