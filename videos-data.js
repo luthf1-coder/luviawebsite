@@ -21,6 +21,8 @@ if (typeof firebase !== 'undefined' && !firebase.apps.length) {
 // ===== PUSAT GAMBAR (ganti gambar cukup di sini) =====
 const IMG = {
     logoBulat:       "Asset Foto/Thumbnimail .png",
+    logoKanal:       "Asset Foto/Thumbnimail .png",   // foto profil kanal (videos.html & posts.html)
+    logoTentang:     "Asset Foto/Thumbnimail .png",   // foto profil halaman Tentang Kami (about.html)
     logoNavbar:      "Asset Foto/Logo Luvia Insight Verse Studios.png",
     banner:          "Asset Foto/Banner Thumbnail.png",
     bannerProgram:   "Asset Foto/Thumbnimail  Banner YT.png",
@@ -2490,4 +2492,73 @@ const DEV_ID = (function () {
     }
     // dipasang setelah semua script halaman selesai dimuat
     window.addEventListener('load', pasangGeserHero);
+})();
+
+
+// =====================================================================
+// BLOK 11: PARALAKS BANNER + TANDA PENGENAL KANAL DARI ADMIN
+// =====================================================================
+(function () {
+    'use strict';
+    if (typeof HALAMAN_ADMIN !== 'undefined' && HALAMAN_ADMIN) return;
+
+    function siap(fn) {
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+        else fn();
+    }
+
+    // ---------- A. PARALAKS BANNER (videos.html & posts.html) ----------
+    function paralaks() {
+        var banner = document.querySelector('.hero-banner-full');
+        var lapis = document.querySelector('.kanal-lapis');
+        if (!banner || !lapis) return;
+        var bg = banner.querySelector('.hero-banner-bg');
+        if (!bg) return;
+        banner.classList.add('par');                       // banner mulai "menempel" di belakang
+        var hemat = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var tinggi = 1, menunggu = false;
+
+        function ukur() { tinggi = banner.offsetHeight || 1; hitung(); }
+        function hitung() {
+            menunggu = false;
+            var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+            var p = Math.min(1, Math.max(0, y / (tinggi * 0.9)));
+            var e = p * p * (3 - 2 * p);                   // gerak awal pelan lalu mengalir (smoothstep)
+            bg.style.opacity = String(1 - e);
+            bg.style.transform = hemat ? '' :
+                'translate3d(0,' + (-e * 6).toFixed(2) + 'vh,0) scale(' + (1 + e * 0.06).toFixed(4) + ')';
+            bg.style.visibility = p >= 1 ? 'hidden' : '';
+        }
+        window.addEventListener('scroll', function () {
+            if (!menunggu) { menunggu = true; requestAnimationFrame(hitung); }
+        }, { passive: true });
+        window.addEventListener('resize', ukur);
+        window.addEventListener('load', ukur);
+        ukur();
+    }
+    siap(paralaks);
+
+    // ---------- B. TANDA PENGENAL KANAL: ISI & UKURAN DARI ADMIN ----------
+    function terapkanKanal(d) {
+        d = d || {};
+        var root = document.documentElement;
+        var n = document.getElementById('kanal-nama'), k = document.getElementById('kanal-desk');
+        if (n) { if (!n.dataset.awal) n.dataset.awal = n.textContent; n.textContent = d.nama || n.dataset.awal; }
+        if (k) { if (!k.dataset.awal) k.dataset.awal = k.textContent; k.textContent = d.desk || k.dataset.awal; }
+        [['--kanal-logo', d.logo], ['--kanal-nama', d.namaUk], ['--kanal-desk', d.deskUk]].forEach(function (a) {
+            if (Number(a[1]) > 0) root.style.setProperty(a[0], Number(a[1]) + 'px');
+            else root.style.removeProperty(a[0]);
+        });
+    }
+    siap(function () {
+        if (!document.querySelector('.kanal-id')) return;
+        // pakai data tersimpan dulu supaya tidak "kedip" saat halaman dibuka
+        try { var lama = localStorage.getItem('luvia_kanal'); if (lama) terapkanKanal(JSON.parse(lama)); } catch (e) {}
+        if (typeof firebase === 'undefined' || !firebase.apps.length) return;
+        firebase.database().ref('site_settings/kanal').on('value', function (s) {
+            var d = s.val() || {};
+            terapkanKanal(d);
+            try { localStorage.setItem('luvia_kanal', JSON.stringify(d)); } catch (e) {}
+        });
+    });
 })();
