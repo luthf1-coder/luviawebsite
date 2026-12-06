@@ -163,3 +163,48 @@ gambarJeda = function () {
         }
     });
 })();
+
+
+// =====================================================================
+// TANDA PENGENAL KANAL (nama, deskripsi, ukuran) -> tampil di videos.html & posts.html
+// Disimpan di Firebase: site_settings/kanal
+// =====================================================================
+function muatKanalAdmin() {
+    firebase.database().ref('site_settings/kanal').once('value').then(function (s) {
+        var d = s.val() || {};
+        document.getElementById('kn-nama').value = d.nama || '';
+        document.getElementById('kn-desk').value = d.desk || '';
+        document.getElementById('kn-logo').value = d.logo || '';
+        document.getElementById('kn-namaUk').value = d.namaUk || '';
+        document.getElementById('kn-deskUk').value = d.deskUk || '';
+        document.getElementById('kn-status').innerText = s.exists()
+            ? 'Pengaturan tersimpan sedang dipakai website.'
+            : 'Belum ada pengaturan: website memakai tulisan bawaan dari videos.html / posts.html.';
+    }).catch(function (e) { alert('Gagal memuat: ' + e.message); });
+}
+
+function simpanKanalAdmin() {
+    var angka = function (id, min, max) {
+        var v = Number(document.getElementById(id).value);
+        return v >= min && v <= max ? Math.round(v) : null;       // kosong / di luar batas = ukuran otomatis
+    };
+    var d = {
+        nama: document.getElementById('kn-nama').value.trim().slice(0, 60) || null,
+        desk: document.getElementById('kn-desk').value.trim().slice(0, 600) || null,
+        logo: angka('kn-logo', 48, 260),
+        namaUk: angka('kn-namaUk', 16, 72),
+        deskUk: angka('kn-deskUk', 11, 28)
+    };
+    firebase.database().ref('site_settings/kanal').set(d).then(function () {
+        alert('Tersimpan! Buka halaman Videos / Posts lalu muat ulang untuk melihat hasilnya.');
+        muatKanalAdmin();
+    }).catch(function (e) { alert('Gagal menyimpan: ' + e.message); });
+}
+
+function resetKanalAdmin() {
+    if (!confirm('Kembalikan nama, deskripsi, dan ukuran ke bawaan?')) return;
+    firebase.database().ref('site_settings/kanal').remove().then(function () {
+        alert('Dikembalikan ke bawaan.');
+        muatKanalAdmin();
+    }).catch(function (e) { alert('Gagal: ' + e.message); });
+}
