@@ -27,7 +27,7 @@
         if (inner && window.MutationObserver) new MutationObserver(tandaiSlide).observe(inner, { childList: true });
     } catch (e) {}
     tandaiSlide();
-    setInterval(tandaiSlide, 1000);   // cadangan: kalau ada yang terlewat, diperbaiki otomatis
+    setInterval(tandaiSlide, 2500);   // cadangan: kalau ada yang terlewat, diperbaiki otomatis
 
     // ---------- B. ANIMASI SAAT SCROLL ----------
     var DAFTAR = [
@@ -115,9 +115,12 @@
             var noise = svg.querySelector('#fx-noise'), geser = svg.querySelector('#fx-geser');
             var kuat = 0, target = 0, gambar = null, jalan = 0, t0 = 0;
 
+            var tAkhir = 0;
             function putar(t) {
+                if (t - tAkhir < 32) { jalan = requestAnimationFrame(putar); return; }   // sekitar 30 kali per detik
+                tAkhir = t;
                 if (!t0) t0 = t;
-                kuat += (target - kuat) * 0.12;                       // naik/turun mulus
+                kuat += (target - kuat) * 0.2;                        // naik/turun mulus
                 var gerak = (t - t0) / 1000;
                 noise.setAttribute('baseFrequency', (0.010 + Math.sin(gerak * 0.9) * 0.003).toFixed(4) + ' ' + (0.016 + Math.cos(gerak * 0.7) * 0.004).toFixed(4));
                 geser.setAttribute('scale', kuat.toFixed(2));
