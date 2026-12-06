@@ -8,6 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HALAMAN UTAMA - LUVIA STUDIO OFFICIAL TV</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="index-fx.css" />
     <link rel="icon" type="image/png" data-img="logoBulat">
 
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -110,12 +111,51 @@
     });
 </script>
 
-            <div id="livestreaming" class="livestream-section">
-                <h2>Live Streaming Luvia TV</h2>
-                <div class="livestream-card-container">
-                    <p>Watch Stream Now Live Luvia TV</p>
-                    <a href="livestream.html" class="btn btn-watch">Live Streaming</a>
-                    <a href="radio.html" class="btn btn-watch">📻 Luvia Music Station Live</a>
+            <div id="livestreaming" class="lvx-section">
+                <div class="lvx-head">
+                    <span class="lvx-eyebrow"><i></i> On Air</span>
+                    <h2>A Live On-Air Verse</h2>
+                    <p>Nonton siaran langsung atau dengarkan Luvia Music Station kapan saja.</p>
+                </div>
+                <div class="lvx-grid">
+
+                    <!-- KARTU LIVE STREAMING -->
+                    <div class="lvx-item">
+                        <span class="lvx-aura" aria-hidden="true"></span>
+                        <a href="livestream.html" class="lvx-card lvx-live" aria-label="Buka Live Streaming Luvia Studio TV">
+                            <div class="lvx-media">
+                                <img data-img="liveCard" alt="Live Streaming Luvia Studio TV" loading="lazy">
+                                <span id="kick-feature-badge" class="badge-live">🔴 CHECKING...</span>
+                                <span class="lvx-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.6c0-.9 1-1.5 1.8-1l9.4 6.4c.7.5.7 1.5 0 2L9.8 19.4c-.8.5-1.8-.1-1.8-1z"/></svg></span>
+                            </div>
+                            <div class="lvx-body">
+                                <span class="lvx-kicker">Live Stream</span>
+                                <h3>LIVE STREAMING LUVIA STUDIO TV</h3>
+                                <p>Siaran langsung bareng Luvia Studio. Klik untuk langsung nonton.</p>
+                                <span class="lvx-cta">Tonton Sekarang <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- KARTU RADIO -->
+                    <div class="lvx-item">
+                        <span class="lvx-aura" aria-hidden="true"></span>
+                        <a href="radio.html" class="lvx-card lvx-radio radio-card" aria-label="Buka Radio Luvia Music Station">
+                            <div class="lvx-media">
+                                <img data-img="radioCard" alt="Radio Live Luvia Music Station" loading="lazy">
+                                <span class="badge-offline radio-badge">📻 RADIO</span>
+                                <span class="lvx-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                                <span class="lvx-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H5v-2a7 7 0 0 1 14 0v2h-2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z"/></svg></span>
+                            </div>
+                            <div class="lvx-body">
+                                <span class="lvx-kicker">Radio</span>
+                                <h3>LUVIA MUSIC STATION LIVE</h3>
+                                <p>Musik nonstop, temani harimu kapan saja.</p>
+                                <span class="lvx-cta">Dengarkan Sekarang <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                            </div>
+                        </a>
+                    </div>
+
                 </div>
             </div>
         </div>
@@ -330,5 +370,6 @@ pasangKendaliSlider('home-recommendations-slider');
 pasangKendaliSlider('home-trending-slider');
         
     </script>
+    <script src="index-fx.js"></script>
 </body>
 </html>
