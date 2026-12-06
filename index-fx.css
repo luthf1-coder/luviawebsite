@@ -1,0 +1,226 @@
+/* =====================================================================
+   index-fx.css  -  Animasi masuk, animasi scroll, efek Liquid & Glow
+   Hanya dipakai di index.html (tidak mengubah halaman lain).
+   ===================================================================== */
+:root { --fx-ease: cubic-bezier(.22, 1, .36, 1); }
+
+/* ---------- KEYFRAMES (semua berawalan fx- supaya tidak bentrok) ---------- */
+@keyframes fx-hero-in   { from { opacity: 0; transform: translateY(18px) scale(1.025); filter: blur(10px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes fx-rise      { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes fx-zoom      { from { transform: scale(1.08); } to { transform: scale(1); } }
+@keyframes fx-morph     { 0%, 100% { border-radius: 58% 42% 55% 45% / 48% 56% 44% 52%; }
+                          33%      { border-radius: 44% 56% 40% 60% / 58% 42% 58% 42%; }
+                          66%      { border-radius: 52% 48% 62% 38% / 40% 60% 40% 60%; } }
+@keyframes fx-ripple    { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes fx-ping      { 0% { box-shadow: 0 0 0 0 rgba(255, 59, 92, .6); } 70%, 100% { box-shadow: 0 0 0 9px rgba(255, 59, 92, 0); } }
+@keyframes fx-breathe   { 0%, 100% { opacity: .45; transform: scale(.98); } 50% { opacity: .85; transform: scale(1.03); } }
+@keyframes fx-eq        { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
+@keyframes fx-sheen     { 0%, 62% { transform: skewX(-18deg) translateX(0); } 100% { transform: skewX(-18deg) translateX(560%); } }
+
+/* ---------- 1. ANIMASI MASUK HALAMAN ---------- */
+@media (prefers-reduced-motion: no-preference) {
+    .hero-carousel { animation: fx-hero-in 1.15s var(--fx-ease) backwards; }
+
+    /* teks hero: muncul berurutan, dan diulang tiap slide berganti */
+    html.fx-slide-ok .carousel-overlay > * { transition: opacity .5s ease; }
+    html.fx-slide-ok .carousel-item:not(.fx-aktif) .carousel-overlay > * { opacity: 0; }
+    html.fx-slide-ok .carousel-item.fx-aktif .carousel-overlay > * {
+        animation: fx-rise .9s var(--fx-ease) backwards;
+        animation-delay: calc(var(--n, 0) * 90ms + 160ms);
+    }
+    .carousel-overlay > :nth-child(1) { --n: 0; }
+    .carousel-overlay > :nth-child(2) { --n: 1; }
+    .carousel-overlay > :nth-child(3) { --n: 2; }
+    .carousel-overlay > :nth-child(4) { --n: 3; }
+    .carousel-overlay > :nth-child(5) { --n: 4; }
+    /* gambar hero bergerak pelan seperti "bernapas" */
+    html.fx-slide-ok .carousel-item.fx-aktif .carousel-bg { animation: fx-zoom 11s ease-out backwards; }
+}
+
+/* ---------- 2. ANIMASI SAAT SCROLL ---------- */
+.fx-reveal {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(.985);
+    transition: opacity .9s var(--fx-ease), transform .9s var(--fx-ease);
+    transition-delay: var(--fx-d, 0ms);
+    will-change: opacity, transform;
+}
+.fx-reveal[data-dir="left"] { transform: translate3d(-28px, 0, 0); }
+.fx-reveal[data-dir="x"]    { transform: translate3d(24px, 0, 0) scale(.97); }  /* kartu di slider: geser dari samping */
+.fx-reveal[data-dir="fade"] { transform: none; }
+.fx-reveal.fx-in { opacity: 1; transform: none; }
+
+/* ---------- 3. GLOW HALUS DI JUDUL & TOMBOL ---------- */
+.section h2 { text-shadow: 0 0 26px rgba(140, 82, 255, .45), 0 2px 4px rgba(0, 0, 0, .25); }
+.slider-card .thumb-box { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }
+
+/* ---------- 4. KARTU PROGRAM: kaca cair ---------- */
+.projects .card {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid rgba(255, 255, 255, .2);
+    border-radius: 20px;
+    background:
+        radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, .16), transparent 55%),
+        linear-gradient(135deg, rgba(140, 82, 255, .38), rgba(255, 145, 77, .30));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -18px 30px rgba(10, 9, 16, .18), 0 14px 34px rgba(10, 9, 16, .35);
+    transition: transform .55s var(--fx-ease), box-shadow .55s var(--fx-ease), border-radius .9s var(--fx-ease), border-color .3s;
+}
+.projects .card::before {                       /* cahaya yang mengikuti jari / kursor */
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(360px circle at var(--mx, 30%) var(--my, 0%), rgba(255, 255, 255, .24), transparent 60%);
+    opacity: 0;
+    transition: opacity .4s;
+}
+.projects .card:hover, .projects .card:active {
+    border-radius: 26px 18px 24px 20px;         /* bentuknya sedikit "mengalir" saat disentuh */
+    transform: translateY(-6px);
+    border-color: rgba(255, 255, 255, .45);
+    background:
+        radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, .2), transparent 55%),
+        linear-gradient(135deg, rgba(140, 82, 255, .5), rgba(255, 145, 77, .42));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 20px 46px rgba(10, 9, 16, .4), 0 0 34px rgba(255, 145, 77, .28);
+}
+.projects .card:hover::before, .projects .card:active::before { opacity: 1; }
+
+/* ---------- 5. BAGIAN "ON AIR": KARTU LIVE STREAMING + RADIO ---------- */
+.lvx-section { margin-top: 56px; position: relative; }
+.lvx-head { max-width: 40rem; margin-bottom: 26px; }
+.lvx-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px;
+    font-size: .7rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #ffd0ae;
+}
+.lvx-eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: #ff3b5c; animation: fx-ping 2.2s infinite; }
+.lvx-head h2 { margin-bottom: 8px; }
+.lvx-head p { margin: 0; font-size: .95rem; color: rgba(255, 255, 255, .78); }
+
+.lvx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 2.6vw, 30px); }
+.lvx-item { position: relative; }
+.lvx-item > .lvx-card { position: relative; z-index: 1; }
+
+/* aura cahaya di belakang kartu (berdenyut pelan saat sedang LIVE) */
+.lvx-aura {
+    --aura: rgba(140, 82, 255, .7);
+    position: absolute; inset: 8% 5% -5%; z-index: 0; pointer-events: none;
+    border-radius: 32px; background: radial-gradient(60% 60% at 50% 50%, var(--aura), transparent 72%);
+    filter: blur(28px); opacity: .3; transition: opacity .8s;
+}
+.lvx-item:has(.lvx-live .badge-live) .lvx-aura { --aura: rgba(229, 41, 75, .75); animation: fx-breathe 4.6s ease-in-out infinite; }
+.lvx-item:has(.lvx-radio .badge-live) .lvx-aura { --aura: rgba(255, 145, 77, .75); animation: fx-breathe 5.2s ease-in-out infinite; }
+
+.lvx-card {
+    --mx: 50%; --my: 0%;
+    display: flex; flex-direction: column; overflow: hidden; isolation: isolate;
+    color: #fff; text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 24px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05) 40%, rgba(20, 17, 31, .6));
+    -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), 0 18px 44px rgba(10, 9, 16, .45);
+    transition: transform .6s var(--fx-ease), box-shadow .6s var(--fx-ease), border-radius .9s var(--fx-ease), border-color .4s;
+    -webkit-tap-highlight-color: transparent;
+}
+.lvx-card::before {                               /* cahaya mengikuti kursor / jari */
+    content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .4s;
+    background: radial-gradient(420px circle at var(--mx) var(--my), rgba(255, 190, 140, .24), transparent 60%);
+}
+.lvx-card::after {                                /* kilau yang menyapu kartu */
+    content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 38%; z-index: 4; pointer-events: none; opacity: 0;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .2), transparent);
+    transform: skewX(-18deg); transition: transform 1.1s var(--fx-ease), opacity .3s;
+}
+@media (hover: hover) {
+    .lvx-card:hover { transform: translateY(-6px); border-radius: 30px 22px 28px 24px; border-color: rgba(255, 255, 255, .5);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 26px 56px rgba(10, 9, 16, .5); }
+    .lvx-card:hover::before { opacity: 1; }
+    .lvx-card:hover::after { opacity: 1; transform: skewX(-18deg) translateX(560%); }
+}
+@media (hover: none) {                            /* HP: kilau lewat sendiri tiap beberapa detik */
+    .lvx-card::after { opacity: 1; animation: fx-sheen 7s ease-in-out infinite; }
+    .lvx-radio::after { animation-delay: 3.4s; }
+    .lvx-card:active { transform: scale(.985); }
+    .lvx-card:active::before { opacity: 1; }
+}
+
+.lvx-media { position: relative; margin: 10px 10px 0; border-radius: 16px; overflow: hidden; aspect-ratio: 16 / 9; background: #0d0b18; }
+.lvx-media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1.3s var(--fx-ease); }
+.lvx-media::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to top, rgba(10, 9, 16, .7), transparent 55%), radial-gradient(90% 70% at 20% 0%, rgba(255, 255, 255, .14), transparent 60%);
+}
+@media (hover: hover) { .lvx-card:hover .lvx-media img { transform: scale(1.07); } }
+.lvx-media .badge-live, .lvx-media .badge-offline { top: 12px; left: 12px; z-index: 3; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+/* tombol putar berbentuk tetesan cair */
+.lvx-play {
+    position: absolute; left: 50%; top: 50%; z-index: 2; width: 64px; height: 64px; margin: -32px 0 0 -32px;
+    display: grid; place-items: center; color: #fff;
+    background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .55), rgba(255, 255, 255, .12) 55%, rgba(255, 255, 255, .06));
+    border: 1px solid rgba(255, 255, 255, .55);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    box-shadow: inset 0 2px 6px rgba(255, 255, 255, .5), 0 8px 28px rgba(0, 0, 0, .45), 0 0 30px rgba(255, 145, 77, .35);
+    border-radius: 58% 42% 55% 45% / 48% 56% 44% 52%;
+    animation: fx-morph 9s ease-in-out infinite;
+    transition: transform .5s var(--fx-ease);
+}
+.lvx-radio .lvx-play { animation-duration: 11s; animation-delay: -4s; }
+.lvx-play svg { width: 26px; height: 26px; fill: currentColor; margin-left: 3px; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, .4)); }
+.lvx-radio .lvx-play svg { margin-left: 0; }
+.lvx-play::before, .lvx-play::after {
+    content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 1px solid rgba(255, 255, 255, .5);
+    opacity: 0; animation: fx-ripple 3.4s ease-out infinite;
+}
+.lvx-play::after { animation-delay: 1.7s; }
+@media (hover: hover) { .lvx-card:hover .lvx-play { transform: scale(1.12); } }
+
+.lvx-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px 22px 22px; }
+.lvx-kicker {
+    padding: 3px 10px; border-radius: 999px; font-size: .68rem; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase;
+    color: #ffd9bd; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .2);
+}
+.lvx-body h3 { margin: 0; font-size: clamp(1.05rem, 1.6vw, 1.35rem); line-height: 1.25; letter-spacing: .2px; }
+.lvx-body p { margin: 0; font-size: .9rem; line-height: 1.55; color: rgba(255, 255, 255, .78); }
+.lvx-cta {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 10px 18px; border-radius: 999px;
+    font-size: .85rem; font-weight: 600; color: #fff;
+    background: linear-gradient(45deg, #8c52ff, #ff914d);
+    box-shadow: 0 8px 24px rgba(255, 145, 77, .35), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+.lvx-cta svg { width: 16px; height: 16px; transition: transform .4s var(--fx-ease); }
+@media (hover: hover) { .lvx-card:hover .lvx-cta svg { transform: translateX(4px); } }
+
+/* equalizer kartu radio: bergerak hanya kalau radio sedang LIVE */
+.lvx-eq {
+    position: absolute; right: 12px; bottom: 12px; z-index: 3; display: flex; align-items: flex-end; gap: 3px;
+    box-sizing: content-box; height: 18px; padding: 6px 8px; border-radius: 10px;
+    background: rgba(10, 9, 16, .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.lvx-eq i {
+    width: 3px; height: 100%; border-radius: 2px; transform-origin: bottom; transform: scaleY(.25);
+    background: linear-gradient(to top, #8c52ff, #ff914d);
+    animation: fx-eq 1.1s ease-in-out infinite; animation-play-state: paused;
+}
+.lvx-eq i:nth-child(1) { animation-duration: .9s; }
+.lvx-eq i:nth-child(2) { animation-duration: 1.4s; animation-delay: -.3s; }
+.lvx-eq i:nth-child(3) { animation-duration: .7s;  animation-delay: -.6s; }
+.lvx-eq i:nth-child(4) { animation-duration: 1.2s; animation-delay: -.2s; }
+.lvx-eq i:nth-child(5) { animation-duration: 1.6s; animation-delay: -.9s; }
+.lvx-item:has(.radio-badge.badge-live) .lvx-eq i { animation-play-state: running; }
+
+@media (max-width: 760px) {
+    .lvx-section { margin-top: 40px; }
+    .lvx-grid { grid-template-columns: 1fr; }
+    .lvx-body { padding: 16px 18px 20px; }
+    .lvx-play { width: 54px; height: 54px; margin: -27px 0 0 -27px; }
+    .lvx-play svg { width: 22px; height: 22px; }
+}
+
+/* Pengguna yang mematikan animasi di HP-nya: semua dibuat diam */
+@media (prefers-reduced-motion: reduce) {
+    .lvx-play, .lvx-play::before, .lvx-play::after, .lvx-aura, .lvx-eq i, .lvx-card::after, .lvx-eyebrow i { animation: none !important; }
+    .fx-reveal { opacity: 1; transform: none; transition: none; }
+}
