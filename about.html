@@ -42,7 +42,7 @@
     <script src="analytics-tracker.js"></script>
     <script>
         function tentangBawaan() {
-            return '<div style="text-align:center;"><img class="ab-logo" src="' + escHtmlGlobal(IMG.logoBulat) + '" alt="Logo LUVIA TV">' +
+            return '<div style="text-align:center;"><img class="ab-logo" src="' + escHtmlGlobal(IMG.logoTentang) + '" alt="Logo LUVIA TV">' +
                    '<h2>LUVIA TV</h2><p>Segera Hadir!, nantikan info berikutnya</p></div>';
         }
 
@@ -52,6 +52,7 @@
             const el = document.getElementById('ab-isi');
             el.innerHTML = bersihkanHtml(html || tentangBawaan());
             el.querySelectorAll('a[href^="http"]').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+            el.querySelectorAll('img.ab-logo').forEach(i => { i.src = IMG.logoTentang; });   // foto profil dari komando videos-data.js
             muatFontKhusus(el); // font unggahan admin, hanya yang dipakai
         }
         document.addEventListener('DOMContentLoaded', () => {
