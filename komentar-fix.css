@@ -1,0 +1,85 @@
+/* =====================================================================
+   komentar-fix.css  -  Perbaikan kolom komentar watch.html (terutama HP)
+   Semua aturan dibatasi di dalam .wp-comments, jadi halaman lain aman.
+   ===================================================================== */
+
+/* Kotak komentar tidak boleh melebar keluar layar */
+.wp-comments { min-width: 0; }
+.wp-comments .comment-form { min-width: 0; }
+.wp-comments .comment-content { min-width: 0; }
+
+/* ---------- BARIS NAMA + LENCANA + WAKTU ---------- */
+.wp-comments .comment-header {
+    display: flex;
+    flex-wrap: wrap;            /* kalau tidak muat, waktu turun rapi ke baris bawah */
+    align-items: center;
+    gap: 2px 10px;
+    min-width: 0;
+}
+/* Nama + centang biru + ADMIN / Untuk Admin selalu satu kelompok */
+.wp-comments .comment-who {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    max-width: 100%;
+}
+.wp-comments .comment-who > * { flex-shrink: 0; margin-left: 0; align-self: center; }
+.wp-comments .comment-who .comment-name {
+    flex: 0 1 auto;             /* hanya nama yang boleh mengecil */
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;    /* nama kepanjangan jadi "namapan..." (tidak pernah pecah) */
+    white-space: nowrap;
+}
+.wp-comments .comment-who .centang-biru,
+.wp-comments .comment-who .lencana-admin,
+.wp-comments .comment-who .badge-untuk-admin { margin-left: 0; }
+.wp-comments .lencana-admin,
+.wp-comments .badge-untuk-admin { white-space: nowrap; line-height: 1.5; }
+.wp-comments .comment-time { white-space: nowrap; flex-shrink: 0; }
+
+/* Isi komentar: kata panjang dipotong, tidak melebarkan kotak */
+.wp-comments .comment-text { overflow-wrap: anywhere; word-break: break-word; }
+
+/* Rapikan jarak (tidak ada ruang kosong besar di bawah tombol Balas) */
+.wp-comments .yt-comment-wrapper { margin-bottom: 6px; gap: 12px; }
+.wp-comments .replies-list:empty { display: none; margin: 0; }
+
+/* ---------- FORM KOMENTAR & BALAS ---------- */
+.wp-comments .kn-who { overflow-wrap: anywhere; line-height: 1.45; }
+
+/* Baris tombol: [Untuk Admin] ........ [X] [Komentar]  -> selalu satu baris */
+.wp-comments .form-actions {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+}
+.wp-comments .form-actions .ta-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-right: 0;
+    justify-content: flex-start;
+}
+.wp-comments .ta-btn { flex-shrink: 1; min-width: 0; max-width: 100%; }
+.wp-comments .ta-box { min-width: 0; max-width: 100%; }
+.wp-comments .ta-box > span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.wp-comments .form-actions .btn-cancel,
+.wp-comments .form-actions .btn-submit-comment { flex-shrink: 0; white-space: nowrap; }
+
+/* ---------- KHUSUS HP ---------- */
+@media (max-width: 600px) {
+    .wp-comments .wp-comment-input { gap: 10px; }
+    .wp-comments .wp-comment-input > .comment-avatar,
+    .wp-comments .yt-comment-wrapper > .comment-avatar:not(.avatar-sm) { width: 34px; height: 34px; }
+    .wp-comments .yt-comment-wrapper { padding: 8px 4px; gap: 10px; }
+    .wp-comments .comment-name { font-size: .9rem; }
+    .wp-comments .ta-box { font-size: .7rem; padding: .3rem .6rem; gap: .3rem; }
+    .wp-comments .form-actions .btn-submit-comment { padding: 8px 14px; font-size: .85rem; }
+    .wp-comments .form-actions .btn-icon { padding: 6px 8px; }
+}
