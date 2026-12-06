@@ -60,6 +60,7 @@
             <button class="tab-btn" onclick="switchTab('tab-popup', this); muatDaftarPopup();">📢 Pop-up</button>
             <button class="tab-btn" onclick="switchTab('tab-rating', this); muatRating();">⭐ Rating & Ulasan</button>
             <button class="tab-btn" onclick="switchTab('tab-tentang', this); muatEditorTentang();">📄 Tentang Kami</button>
+            <button class="tab-btn" onclick="switchTab('tab-kanal', this); muatKanalAdmin();">🪪 Tanda Pengenal Kanal</button>
         </div>
 
 <!-- 1. TAMBAH VIDEO -->
@@ -264,6 +265,34 @@
     </div>
 </div>
 
+<div id="tab-kanal" class="panel">
+    <h3 style="margin-top:0;">🪪 Tanda Pengenal Kanal</h3>
+    <p style="color:#bbb; font-size:13px;">Tampil di halaman Videos dan Posts (di bawah banner). Kolom yang dikosongkan = memakai bawaan. Foto profil tidak diganti di sini, tapi di <b>videos-data.js</b> pada bagian <b>IMG</b> (<code>logoKanal</code>).</p>
+    <div class="admin-form-group">
+        <label>Nama kanal (maks. 60 huruf)</label>
+        <input type="text" id="kn-nama" maxlength="60" placeholder="Luvia Studio Official TV" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px;">
+    </div>
+    <div class="admin-form-group">
+        <label>Deskripsi (maks. 600 huruf, tekan Enter untuk baris baru)</label>
+        <textarea id="kn-desk" rows="4" maxlength="600" placeholder="Tulis deskripsi kanal..." style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px; font-family:inherit;"></textarea>
+    </div>
+    <div class="admin-form-group">
+        <label>Ukuran foto profil (piksel, 48 - 260, kosong = otomatis)</label>
+        <input type="number" id="kn-logo" min="48" max="260" placeholder="otomatis" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px;">
+    </div>
+    <div class="admin-form-group">
+        <label>Ukuran huruf nama kanal (piksel, 16 - 72, kosong = otomatis)</label>
+        <input type="number" id="kn-namaUk" min="16" max="72" placeholder="otomatis" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px;">
+    </div>
+    <div class="admin-form-group">
+        <label>Ukuran huruf deskripsi (piksel, 11 - 28, kosong = otomatis)</label>
+        <input type="number" id="kn-deskUk" min="11" max="28" placeholder="otomatis" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px;">
+    </div>
+    <button class="btn-submit-comment" onclick="simpanKanalAdmin()">💾 Simpan</button>
+    <button class="btn-submit-comment" style="background:#444;" onclick="resetKanalAdmin()">↩️ Kembalikan ke bawaan</button>
+    <p id="kn-status" style="color:#bbb; font-size:13px; margin-top:15px;"></p>
+</div>
+        
 <div id="tab-platform-live" class="panel">
     <h3 style="margin-top:0;">📡 Bot Backup Live Streaming</h3>
     <p style="color:#bbb; font-size:13px;">Player live di website tetap Kick. Pilihan ini hanya menentukan bot mana yang membuat kartu video setelah live selesai.</p>
