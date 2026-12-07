@@ -2496,7 +2496,67 @@ const DEV_ID = (function () {
 
 
 // =====================================================================
-// BLOK 11: PARALAKS BANNER + TANDA PENGENAL KANAL DARI ADMIN
+// // =====================================================================
+// BLOK 11 (REVISI 2): PARALAKS BANNER + NAMA & DESKRIPSI KANAL DARI ADMIN
+// =====================================================================
+(function () {
+    'use strict';
+    if (typeof HALAMAN_ADMIN !== 'undefined' && HALAMAN_ADMIN) return;
+
+    function siap(fn) {
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+        else fn();
+    }
+
+    // ---------- A. PARALAKS BANNER ----------
+    function paralaks() {
+        var banner = document.querySelector('.hero-banner-full');
+        var lapis = document.querySelector('.kanal-lapis');
+        if (!banner || !lapis) return;
+        var bg = banner.querySelector('.hero-banner-bg');
+        if (!bg) return;
+        banner.classList.add('par');
+        var hemat = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var tinggi = 1, menunggu = false;
+
+        function ukur() { tinggi = banner.offsetHeight || 1; hitung(); }
+        function hitung() {
+            menunggu = false;
+            var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+            var p = Math.min(1, Math.max(0, y / (tinggi * 0.9)));
+            var e = p * p * (3 - 2 * p);
+            bg.style.opacity = String(1 - e);
+            bg.style.transform = hemat ? '' :
+                'translate3d(0,' + (-e * 6).toFixed(2) + 'vh,0) scale(' + (1 + e * 0.06).toFixed(4) + ')';
+            bg.style.visibility = p >= 1 ? 'hidden' : '';
+        }
+        window.addEventListener('scroll', function () {
+            if (!menunggu) { menunggu = true; requestAnimationFrame(hitung); }
+        }, { passive: true });
+        window.addEventListener('resize', ukur);
+        window.addEventListener('load', ukur);
+        ukur();
+    }
+    siap(paralaks);
+
+    // ---------- B. NAMA & DESKRIPSI DARI ADMIN ----------
+    function terapkanKanal(d) {
+        d = d || {};
+        var n = document.getElementById('kanal-nama'), k = document.getElementById('kanal-desk');
+        if (n) { if (!n.dataset.awal) n.dataset.awal = n.textContent; n.textContent = d.nama || n.dataset.awal; }
+        if (k) { if (!k.dataset.awal) k.dataset.awal = k.textContent; k.textContent = d.desk || k.dataset.awal; }
+    }
+    siap(function () {
+        if (!document.querySelector('.kanal-id')) return;
+        try { var lama = localStorage.getItem('luvia_kanal'); if (lama) terapkanKanal(JSON.parse(lama)); } catch (e) {}
+        if (typeof firebase === 'undefined' || !firebase.apps.length) return;
+        firebase.database().ref('site_settings/kanal').on('value', function (s) {
+            var d = s.val() || {};
+            terapkanKanal(d);
+            try { localStorage.setItem('luvia_kanal', JSON.stringify(d)); } catch (e) {}
+        });
+    });
+})(); BANNER + TANDA PENGENAL KANAL DARI ADMIN
 // =====================================================================
 (function () {
     'use strict';
