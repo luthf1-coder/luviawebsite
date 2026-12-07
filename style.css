@@ -4337,10 +4337,7 @@ footer { box-shadow: 0 -10px 34px rgba(140,82,255,.12); border-top: 1px solid rg
 
 
 /* =====================================================
-   BLOK 9 (REVISI): TANDA PENGENAL KANAL + BANNER PARALAKS (videos.html & posts.html)
-   Banner = lapisan belakang: diam di tempat, perlahan naik, membesar sedikit dan memudar.
-   Tanda pengenal + daftar = lapisan depan: bergulir normal di atasnya.
-   Latar TIDAK diberi warna: yang tampak tetap gelembung cahaya halaman, sama seperti dulu.
+   BLOK 9 (REVISI 2): TATA LETAK TANDA PENGENAL KANAL + PARALAKS
    ===================================================== */
 .hero-banner-full.par { position: sticky; top: var(--nav-h); z-index: 0; }
 .hero-banner-full.par .hero-banner-bg { transform-origin: 50% 0; will-change: transform, opacity; }
@@ -4353,37 +4350,42 @@ footer { box-shadow: 0 -10px 34px rgba(140,82,255,.12); border-top: 1px solid rg
 @media (max-width: 768px) {
     .kanal-lapis.page-stream-container { margin-top: -2.5rem !important; }
 }
-/* pastikan tidak ada kotak gelap di belakang tanda pengenal & filter */
-.kanal-lapis, .kanal-lapis .container, .kanal-id, .kanal-lapis .filter-wrapper {
+
+/* tanpa kotak gelap di belakang tanda pengenal maupun tombol filter */
+.kanal-lapis, .kanal-lapis .container, .kanal-lapis .filter-wrapper {
     background: transparent !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
 
+/* susunan: [foto bulat] [garis] [nama, jumlah, deskripsi] */
 .kanal-id { padding: 0; }
-.kanal-top { display: flex; align-items: center; gap: clamp(.9rem, 2.4vw, 1.6rem); }
-.kanal-bar {
-    flex: 0 0 auto; width: 4px; align-self: stretch; border-radius: 4px;
-    background: linear-gradient(180deg, #8c52ff, #ff914d); box-shadow: 0 0 14px rgba(140,82,255,.55);
-}
-/* ukuran bisa diubah dari admin.html (menu Tanda Pengenal Kanal); kosong = ukuran otomatis di bawah */
+.kanal-top { display: flex; align-items: center; }
 .kanal-logo {
     flex: 0 0 auto;
-    width: var(--kanal-logo, clamp(4.6rem, 13vw, 9rem)); height: var(--kanal-logo, clamp(4.6rem, 13vw, 9rem));
-    border-radius: 50%; object-fit: cover;
+    width: clamp(5.25rem, 9.6vw, 8.5rem); height: clamp(5.25rem, 9.6vw, 8.5rem);
+    border-radius: 50%; object-fit: cover; background: #14111f;
     border: 1px solid rgba(255,255,255,.30);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 4px rgba(255,255,255,.05), 0 12px 36px rgba(140,82,255,.45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 4px rgba(255,255,255,.05), 0 12px 36px rgba(140,82,255,.4);
 }
-.kanal-info { min-width: 0; }
+.kanal-bar {
+    flex: 0 0 auto; width: 4px; align-self: stretch; border-radius: 4px;
+    margin: 0 1.1rem 0 .9rem;
+    background: linear-gradient(180deg, #8c52ff, #ff914d); box-shadow: 0 0 14px rgba(140,82,255,.55);
+}
+.kanal-info { min-width: 0; flex: 1 1 auto; }
 .kanal-nama {
-    font-size: var(--kanal-nama, clamp(1.25rem, 1rem + 1.6vw, 2.2rem)); font-weight: 700; line-height: 1.15;
-    margin: 0 0 .4rem; text-transform: none; letter-spacing: -.015em;
+    font-size: clamp(1.1rem, .9rem + .9vw, 1.6rem); font-weight: 600; line-height: 1.2;
+    margin: 0 0 .35rem; text-transform: none; letter-spacing: 0;
     text-shadow: 0 2px 16px rgba(10,9,16,.9), 0 0 3px rgba(10,9,16,.6);
 }
-.kanal-stat { font-size: .9rem; color: #e4e4ec; text-shadow: 0 1px 10px rgba(10,9,16,.9); }
+.kanal-stat {
+    font-size: clamp(.7rem, .62rem + .15vw, .8rem); color: #d6d6e0;
+    text-shadow: 0 1px 10px rgba(10,9,16,.9);
+}
 .kanal-stat b { color: #fff; font-weight: 700; }
 .kanal-desk {
-    margin: 1rem 0 0; font-size: var(--kanal-desk, .92rem); line-height: 1.6; color: #ececf3;
-    max-width: 60rem; white-space: pre-line;
+    margin: .55rem 0 0; font-size: clamp(.8rem, .74rem + .2vw, .95rem); line-height: 1.55; color: #ececf3;
+    max-width: 52rem; white-space: pre-line;
     text-shadow: 0 1px 12px rgba(10,9,16,.9), 0 0 3px rgba(10,9,16,.55);
 }
 .kanal-garis {
@@ -4391,6 +4393,16 @@ footer { box-shadow: 0 -10px 34px rgba(140,82,255,.12); border-top: 1px solid rg
     background: linear-gradient(90deg, transparent, rgba(255,255,255,.24) 15%, rgba(255,255,255,.24) 85%, transparent);
 }
 .stream-title:empty { display: none; }
+
+/* HP: susunan sama, ukuran diperkecil */
+@media (max-width: 600px) {
+    .kanal-logo { width: 4.75rem; height: 4.75rem; }
+    .kanal-bar { margin: 0 .7rem 0 .6rem; }
+    .kanal-nama { font-size: 1.02rem; }
+    .kanal-stat { font-size: .68rem; }
+    .kanal-desk { font-size: .78rem; line-height: 1.5; margin-top: .4rem; }
+    .kanal-garis { margin: 1rem 0 1.1rem; }
+}
 
 
 /* halaman pencarian: tulisan terbaca di atas banner paralaks */
