@@ -4410,3 +4410,97 @@ footer { box-shadow: 0 -10px 34px rgba(140,82,255,.12); border-top: 1px solid rg
 .page-search .kanal-lapis .sr-ringkas {
     text-shadow: 0 2px 16px rgba(10,9,16,.9), 0 0 3px rgba(10,9,16,.6);
 }
+
+
+/* =====================================================
+   BLOK 12: PROFIL KANAL RINGKAS + PANEL "TENTANG"
+   ===================================================== */
+.kanal-lapis.page-stream-container { margin-top: -5rem !important; }
+
+.kanal-logo { width: 5.25rem; height: 5.25rem; }
+.kanal-bar  { width: 3px; margin: 0 1rem 0 .9rem; }
+.kanal-nama { font-size: 1.3rem; margin-bottom: .2rem; }
+.kanal-stat { font-size: .72rem; }
+.kanal-desk {
+    max-width: 28rem; margin-top: .4rem;
+    font-size: .8rem; line-height: 1.35rem;
+    white-space: normal; overflow-wrap: anywhere;
+}
+.kanal-desk[hidden] { display: none; }
+.kanal-ringkas { max-height: 2.7rem; overflow: hidden; }
+.kanal-lanjut {
+    all: unset; cursor: pointer; font-weight: 700; color: #fff;
+}
+.kanal-lanjut:hover { color: #ff914d; }
+.kanal-lanjut:focus-visible { outline: 2px solid #ff914d; border-radius: 3px; }
+
+@media (max-width: 768px) {
+    .kanal-lapis.page-stream-container { margin-top: -4.25rem !important; }
+}
+@media (max-width: 600px) {
+    .kanal-logo { width: 4rem; height: 4rem; }
+    .kanal-bar  { margin: 0 .7rem 0 .65rem; }
+    .kanal-nama { font-size: 1rem; }
+    .kanal-stat { font-size: .66rem; }
+    .kanal-desk { font-size: .74rem; line-height: 1.15rem; margin-top: .3rem; }
+    .kanal-ringkas { max-height: 2.3rem; }
+}
+
+/* ---------- panel Tentang ---------- */
+html.kp-kunci { overflow: hidden; }
+.kp-panel {
+    width: min(27rem, calc(100vw - 2rem)); max-height: min(40rem, 86vh);
+    margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
+    color: #ececf3; background: #15121f;
+    border: 1px solid rgba(255,255,255,.1); border-radius: 18px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6);
+}
+.kp-panel::backdrop { background: rgba(7,6,12,.72); }
+.kp-panel[open] { animation: kpMuncul .28s ease-out; }
+@keyframes kpMuncul { from { opacity: 0; transform: translateY(14px); } }
+.kp-isi { padding: 0 1.4rem 1.2rem; }
+.kp-kepala {
+    position: sticky; top: 0; z-index: 1; background: #15121f;
+    display: flex; align-items: center; gap: .85rem;
+    padding: 1.2rem 0 1rem; border-bottom: 1px solid rgba(255,255,255,.09);
+}
+.kp-foto { width: 3.25rem; height: 3.25rem; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+.kp-judul-wrap { flex: 1; min-width: 0; }
+.kp-judul-wrap h2 { margin: 0 0 .15rem; font-size: 1.05rem; font-weight: 600; color: #fff; text-transform: none; }
+.kp-judul-wrap span { font-size: .72rem; color: #a9a6ba; }
+.kp-tutup {
+    all: unset; cursor: pointer; align-self: flex-start;
+    width: 2rem; height: 2rem; text-align: center; line-height: 2rem;
+    border-radius: 50%; color: #a9a6ba;
+}
+.kp-tutup:hover { background: rgba(255,255,255,.08); color: #fff; }
+.kp-tutup:focus-visible { outline: 2px solid #ff914d; }
+.kp-badan h3 { margin: 1.2rem 0 .5rem; font-size: .85rem; font-weight: 600; color: #fff; text-transform: none; }
+.kp-teks { margin: 0; font-size: .85rem; line-height: 1.65; color: #c9c6d6; white-space: pre-line; overflow-wrap: anywhere; }
+.kp-sosial { list-style: none; margin: 0; padding: 0; }
+.kp-sosial li + li { border-top: 1px solid rgba(255,255,255,.07); }
+.kp-sosial a { display: flex; align-items: center; gap: .85rem; padding: .7rem 0; text-decoration: none; color: inherit; }
+.kp-sosial img { width: 2rem; height: 2rem; object-fit: contain; flex: 0 0 auto; }
+.kp-akun { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.kp-akun b { font-size: .85rem; font-weight: 600; color: #fff; }
+.kp-akun small { font-size: .72rem; color: #a9a6ba; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-panah { color: #6f6b82; transition: transform .2s, color .2s; }
+.kp-sosial a:hover .kp-panah { color: #ff914d; transform: translate(2px, -2px); }
+
+/* HP: panel naik dari bawah layar */
+@media (max-width: 600px) {
+    .kp-panel {
+        width: 100%; max-width: 100%; max-height: 82vh; margin: auto 0 0;
+        border-width: 1px 0 0; border-radius: 20px 20px 0 0;
+    }
+    .kp-isi { padding-bottom: calc(1.2rem + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .kp-panel[open] { animation: none; } }
+
+/* tombol Category & Sort ikut diperkecil sesuai contoh */
+.kanal-lapis .filter-wrapper { margin-top: .9rem; }
+.kanal-lapis .btn-dropdown {
+    font-size: .75rem !important; line-height: 1.2 !important;
+    padding: .4rem .8rem !important; min-height: 0 !important; border-radius: 7px !important;
+}
+.kanal-lapis .kanal-garis { margin: 0 0 1.1rem; }
