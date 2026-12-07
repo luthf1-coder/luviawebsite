@@ -267,26 +267,14 @@
 
 <div id="tab-kanal" class="panel">
     <h3 style="margin-top:0;">🪪 Tanda Pengenal Kanal</h3>
-    <p style="color:#bbb; font-size:13px;">Tampil di halaman Videos dan Posts (di bawah banner). Kolom yang dikosongkan = memakai bawaan. Foto profil tidak diganti di sini, tapi di <b>videos-data.js</b> pada bagian <b>IMG</b> (<code>logoKanal</code>).</p>
+    <p style="color:#bbb; font-size:13px;">Nama dan deskripsi di bawah tampil di halaman Videos dan Posts. Kolom dikosongkan = pakai tulisan bawaan. Foto profil tidak diubah di sini, tapi di <b>videos-data.js</b> (komando <b>logoKanal</b>).</p>
     <div class="admin-form-group">
         <label>Nama kanal (maks. 60 huruf)</label>
         <input type="text" id="kn-nama" maxlength="60" placeholder="Luvia Studio Official TV" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px;">
     </div>
     <div class="admin-form-group">
         <label>Deskripsi (maks. 600 huruf, tekan Enter untuk baris baru)</label>
-        <textarea id="kn-desk" rows="4" maxlength="600" placeholder="Tulis deskripsi kanal..." style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px; font-family:inherit;"></textarea>
-    </div>
-    <div class="admin-form-group">
-        <label>Ukuran foto profil (piksel, 48 - 260, kosong = otomatis)</label>
-        <input type="number" id="kn-logo" min="48" max="260" placeholder="otomatis" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px;">
-    </div>
-    <div class="admin-form-group">
-        <label>Ukuran huruf nama kanal (piksel, 16 - 72, kosong = otomatis)</label>
-        <input type="number" id="kn-namaUk" min="16" max="72" placeholder="otomatis" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px;">
-    </div>
-    <div class="admin-form-group">
-        <label>Ukuran huruf deskripsi (piksel, 11 - 28, kosong = otomatis)</label>
-        <input type="number" id="kn-deskUk" min="11" max="28" placeholder="otomatis" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px;">
+        <textarea id="kn-desk" rows="5" maxlength="600" placeholder="Tulis deskripsi kanal..." style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px; font-family:inherit;"></textarea>
     </div>
     <button class="btn-submit-comment" onclick="simpanKanalAdmin()">💾 Simpan</button>
     <button class="btn-submit-comment" style="background:#444;" onclick="resetKanalAdmin()">↩️ Kembalikan ke bawaan</button>
