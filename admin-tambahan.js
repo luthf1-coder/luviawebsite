@@ -171,6 +171,7 @@ function muatKanalAdmin() {
         var d = s.val() || {};
         document.getElementById('kn-nama').value = d.nama || '';
         document.getElementById('kn-desk').value = d.desk || '';
+        document.getElementById('kn-desk-posts').value = d.deskPosts || '';
         document.getElementById('kn-status').innerText = s.exists()
             ? 'Pengaturan tersimpan sedang dipakai website.'
             : 'Belum ada pengaturan: website memakai tulisan bawaan.';
@@ -180,9 +181,11 @@ function muatKanalAdmin() {
 function simpanKanalAdmin() {
     var nama = document.getElementById('kn-nama').value.trim().slice(0, 60);
     var desk = document.getElementById('kn-desk').value.trim().slice(0, 600);
+    var deskPosts = document.getElementById('kn-desk-posts').value.trim().slice(0, 600);
     var d = {};
     if (nama) d.nama = nama;
     if (desk) d.desk = desk;
+    if (deskPosts) d.deskPosts = deskPosts;
     var ref = firebase.database().ref('site_settings/kanal');
     var proses = Object.keys(d).length ? ref.set(d) : ref.remove();
     proses.then(function () {
