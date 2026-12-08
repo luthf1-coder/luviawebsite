@@ -2543,7 +2543,11 @@ const DEV_ID = (function () {
         d = d || {};
         var n = document.getElementById('kanal-nama'), k = document.getElementById('kanal-desk');
         if (n) { if (!n.dataset.awal) n.dataset.awal = n.textContent; n.textContent = d.nama || n.dataset.awal; }
-        if (k) { if (!k.dataset.awal) k.dataset.awal = k.textContent; k.textContent = d.desk || k.dataset.awal; }
+        if (k) {
+            if (!k.dataset.awal) k.dataset.awal = k.textContent;
+            var isi = document.body.classList.contains('page-posts') ? d.deskPosts : d.desk;
+            k.textContent = isi || k.dataset.awal;
+        }
     }
     siap(function () {
         if (!document.querySelector('.kanal-id')) return;
