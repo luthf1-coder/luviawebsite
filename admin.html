@@ -273,9 +273,14 @@
         <input type="text" id="kn-nama" maxlength="60" placeholder="Luvia Studio Official TV" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px;">
     </div>
     <div class="admin-form-group">
-        <label>Deskripsi (maks. 600 huruf, tekan Enter untuk baris baru)</label>
-        <textarea id="kn-desk" rows="5" maxlength="600" placeholder="Tulis deskripsi kanal..." style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px; font-family:inherit;"></textarea>
+        <label>Deskripsi halaman Videos (maks. 600 huruf)</label>
+        <textarea id="kn-desk" rows="4" maxlength="600" placeholder="Deskripsi untuk halaman Videos..." style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px; font-family:inherit;"></textarea>
     </div>
+    <div class="admin-form-group">
+        <label>Deskripsi halaman Posts (maks. 600 huruf)</label>
+        <textarea id="kn-desk-posts" rows="4" maxlength="600" placeholder="Deskripsi untuk halaman Posts..." style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px; font-family:inherit;"></textarea>
+    </div>
+
     <button class="btn-submit-comment" onclick="simpanKanalAdmin()">💾 Simpan</button>
     <button class="btn-submit-comment" style="background:#444;" onclick="resetKanalAdmin()">↩️ Kembalikan ke bawaan</button>
     <p id="kn-status" style="color:#bbb; font-size:13px; margin-top:15px;"></p>
