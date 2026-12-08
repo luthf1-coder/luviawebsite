@@ -4504,3 +4504,36 @@ html.kp-kunci { overflow: hidden; }
     padding: .4rem .8rem !important; min-height: 0 !important; border-radius: 7px !important;
 }
 .kanal-lapis .kanal-garis { margin: 0 0 1.1rem; }
+
+
+/* =====================================================
+   BLOK 13: UKURAN TEKS & JARAK PROFIL KANAL
+   ===================================================== */
+.kanal-logo { width: 5.75rem; height: 5.75rem; }
+.kanal-nama { font-size: 1.65rem; margin-bottom: .25rem; }
+.kanal-stat { font-size: .86rem; }
+.kanal-lapis .kanal-desk {
+    font-size: .72rem; line-height: 1.1rem;
+    margin: .35rem 0 0; color: #cfccdb;
+}
+.kanal-lapis .kanal-ringkas { max-height: 2.2rem; }
+
+/* jarak seragam: profil > tombol/garis > konten */
+.kanal-lapis .filter-wrapper { margin-top: 1.25rem; }
+.kanal-lapis .kanal-garis { margin: 0 0 1.25rem; }
+.page-posts .kanal-lapis .kanal-garis { margin: 1.4rem 0 1.25rem; }
+
+/* grid postingan sejajar dengan profil dan garis */
+.page-posts .kanal-lapis .instagram-grid {
+    max-width: none; margin: 0 0 72px; padding: 0;
+}
+
+@media (max-width: 600px) {
+    .kanal-logo { width: 4.5rem; height: 4.5rem; }
+    .kanal-nama { font-size: 1.2rem; }
+    .kanal-stat { font-size: .76rem; }
+    .kanal-lapis .kanal-desk { font-size: .68rem; line-height: 1rem; margin-top: .3rem; }
+    .kanal-lapis .kanal-ringkas { max-height: 2rem; }
+    .kanal-lapis .filter-wrapper { margin-top: 1rem; }
+    .page-posts .kanal-lapis .kanal-garis { margin: 1.1rem 0 .9rem; }
+}
