@@ -4537,3 +4537,55 @@ html.kp-kunci { overflow: hidden; }
     .kanal-lapis .filter-wrapper { margin-top: 1rem; }
     .page-posts .kanal-lapis .kanal-garis { margin: 1.1rem 0 .9rem; }
 }
+
+
+/* Tampilan halaman search.html */
+.page-search .sx { width: 100%; max-width: 68rem; margin: 0 auto; padding: calc(var(--nav-h, 74px) + 2rem) 1.25rem 3rem; box-sizing: border-box; text-align: left; }
+.page-search .sx [hidden] { display: none !important; }
+
+/* Kolom cari */
+.page-search .sx-form { display: flex; gap: .5rem; padding-bottom: .5rem; border-bottom: 2px solid rgba(255,255,255,.18); transition: border-color .2s; }
+.page-search .sx-form:focus-within { border-color: #ff914d; }
+.page-search .sx-form input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: #fff; font: inherit; font-size: clamp(1.15rem, 1rem + 1vw, 1.75rem); padding: .4rem 0; }
+.page-search .sx-form button { border: 0; border-radius: 8px; padding: 0 1.2rem; background: #fff; color: #14111f; font-weight: 600; cursor: pointer; }
+.page-search #sr-judul { margin: 1.5rem 0 .2rem; font-size: 1.1rem; font-weight: 600; text-transform: none; letter-spacing: 0; text-align: left; overflow-wrap: anywhere; }
+.page-search #sr-ringkas { margin: 0; font-size: .85rem; color: #a9a6b8; text-align: left; }
+
+/* Tab */
+.page-search .sx-tab { display: flex; gap: 1.5rem; margin: 1.5rem 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+.page-search .sx-tab button { background: none; border: 0; border-bottom: 2px solid transparent; color: #a9a6b8; font: inherit; font-size: .92rem; padding: 0 0 .65rem; margin-bottom: -1px; cursor: pointer; }
+.page-search .sx-tab button.aktif { color: #fff; border-bottom-color: #ff914d; }
+.page-search .sx-tab small { margin-left: .25rem; color: #8b889c; }
+.page-search #sr-hasil[data-tab="video"] .sx-blok-post,
+.page-search #sr-hasil[data-tab="post"] .sx-blok-video { display: none; }
+
+.page-search .sx-blok { margin-bottom: 2.5rem; }
+.page-search .sx-kepala { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+.page-search .sx-kepala h3 { margin: 0; font-size: 1rem; text-transform: none; letter-spacing: 0; }
+.page-search #sr-filter { margin: 0; }
+.page-search .sr-kosong { text-align: left; }
+
+/* Hasil video: daftar mendatar */
+.page-search #sr-video-grid { display: flex; flex-direction: column; gap: 1.1rem; }
+.page-search #sr-video-grid .video-card { display: grid !important; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 1rem; align-items: start; width: 100% !important; max-width: none !important; margin: 0; padding: 0; background: none !important; border: 0 !important; box-shadow: none !important; transform: none !important; text-align: left; }
+.page-search #sr-video-grid .thumb-box { width: 100%; border-radius: 10px; overflow: hidden; }
+.page-search #sr-video-grid .thumb-box::after { display: none; }
+.page-search #sr-video-grid .video-details { padding: .15rem 0 0; min-width: 0; }
+.page-search #sr-video-grid .video-details h3 { margin: 0 0 .5rem; font-size: 1.05rem; line-height: 1.4; white-space: normal; text-align: left; text-transform: none; }
+.page-search #sr-video-grid .video-details p { margin: 0; font-size: .8rem; line-height: 2; color: #a9a6b8; }
+.page-search #sr-video-grid .video-card:hover h3 { color: #ff914d; }
+
+/* Hasil postingan */
+.page-search .sr-post-grid { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1.5rem 1rem; }
+.page-search .sr-post-media { aspect-ratio: 1; border: 0; border-radius: 10px; }
+.page-search .sr-post:hover .sr-post-media { transform: none; box-shadow: none; filter: brightness(1.12); }
+.page-search .sr-post-media .grid-ph { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+.page-search .sr-post-cap { font-size: .84rem; }
+
+@media (max-width: 600px) {
+    .page-search .sx { padding-left: 1rem; padding-right: 1rem; }
+    .page-search #sr-video-grid .video-card { grid-template-columns: 42% minmax(0, 1fr); gap: .75rem; }
+    .page-search #sr-video-grid .video-details h3 { font-size: .88rem; margin-bottom: .25rem; }
+    .page-search #sr-video-grid .video-details p { font-size: .7rem; line-height: 1.7; }
+    .page-search .sr-post-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
