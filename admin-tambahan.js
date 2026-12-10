@@ -54,7 +54,10 @@ const RadioAdmin = (function () {
     function lengkapi(data, sebelum) {
         if (!cfg || !lagu || !jeda) throw new Error('Data radio belum selesai dimuat. Tunggu sebentar lalu simpan lagi.');
         if (data.aktif && sebelum.aktif !== true) {
+            const o = opsi();
+            const lalu = o.tutup ? RadioJadwal.riwayat(o, sekarang(), 2000) : [];
             data.antrean = RadioJadwal.jangkarAwal(opsi(), sekarang());
+            if (data.antrean) data.antrean.riwayat = lalu.map(v => ({ title: v.lagu.title || '', artist: v.lagu.artist || '', mulai: v.mulai }));
             data.tutup = null;
         } else if (!data.aktif && sebelum.aktif === true) {
             const o = opsi();
