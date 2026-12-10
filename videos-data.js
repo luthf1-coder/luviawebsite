@@ -1109,6 +1109,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 Object.keys(postSaran || {}).forEach(k => {
                     const p = postSaran[k];
+                    if (!postBolehTampil(p)) return;
                     const n = skorSaran(p.caption, [p.caption, p.uploadDate].join(' '), kata);
                     if (n >= 0) hasil.push({ tipe: 'post', n: n, t: p.timestamp || 0, key: k, p: p });
                 });
