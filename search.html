@@ -18,52 +18,51 @@
     <div id="sidebar-container"></div>
 
     <!-- BANNER (sama seperti videos.html / posts.html) -->
-    <div class="hero-banner-full">
-        <div class="hero-banner-bg" data-img="banner"></div>
-    </div>
+    <main class="sx">
+        <form class="sx-form" action="search.html" method="get" role="search">
+            <input type="search" name="q" id="sx-input" placeholder="Cari video atau postingan" aria-label="Kata kunci" autocomplete="off">
+            <button type="submit">Cari</button>
+        </form>
+        <h2 id="sr-judul">Pencarian</h2>
+        <p id="sr-ringkas"></p>
 
-    <section class="section page-stream-container kanal-lapis">
-        <div class="container">
-            <h2 class="stream-title" id="sr-judul">Pencarian</h2>
-            <p class="sr-ringkas" id="sr-ringkas"></p>
+        <div id="sr-awal" class="sr-more-wrap" hidden>
+            <a href="videos.html" class="sr-more">Jelajahi semua video</a>
+            <a href="posts.html" class="sr-more">Jelajahi semua postingan</a>
+        </div>
 
-            <!-- Belum ada kata kunci -->
-            <div id="sr-awal" class="sr-more-wrap" hidden>
-                <a href="videos.html" class="sr-more">Jelajahi semua video ❯</a>
-                <a href="posts.html" class="sr-more">Jelajahi semua postingan ❯</a>
+        <div id="sr-hasil" data-tab="semua" hidden>
+            <div class="sx-tab" id="sx-tab">
+                <button type="button" class="aktif" data-t="semua">Semua</button>
+                <button type="button" data-t="video">Video <small id="sr-video-n"></small></button>
+                <button type="button" data-t="post">Postingan <small id="sr-post-n"></small></button>
             </div>
 
-            <div id="sr-hasil" hidden>
-                <!-- ===== VIDEO ===== -->
-                <section class="sr-section">
-                    <h3 class="sr-title">Video <small id="sr-video-n"></small></h3>
-
-                    <div class="filter-wrapper" id="sr-filter" style="display: none; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+            <section class="sx-blok sx-blok-video">
+                <div class="sx-kepala">
+                    <h3>Video</h3>
+                    <div class="filter-wrapper" id="sr-filter" style="display:none; gap:10px; flex-wrap:wrap;">
                         <div class="dropdown-container">
-                            <button type="button" class="btn-dropdown" id="sr-genre-btn">Category: All▼</button>
+                            <button type="button" class="btn-dropdown" id="sr-genre-btn">Category: All</button>
                             <div class="dropdown-list" id="sr-genre-list"></div>
                         </div>
                         <div class="dropdown-container">
-                            <button type="button" class="btn-dropdown" id="sr-sort-btn">Sort: Most Relevant ▼</button>
+                            <button type="button" class="btn-dropdown" id="sr-sort-btn">Sort: Most Relevant</button>
                             <div class="dropdown-list" id="sr-sort-list"></div>
                         </div>
                     </div>
+                </div>
+                <div id="sr-video-grid"></div>
+                <p class="sr-kosong" id="sr-video-kosong" hidden></p>
+            </section>
 
-                    <div class="videos-page-grid" id="sr-video-grid"></div>
-                    <p class="sr-kosong" id="sr-video-kosong" hidden></p>
-                    <div class="sr-more-wrap"><a href="videos.html" class="sr-more">Selengkapnya ❯</a></div>
-                </section>
-
-                <!-- ===== POSTINGAN ===== -->
-                <section class="sr-section">
-                    <h3 class="sr-title">Postingan <small id="sr-post-n"></small></h3>
-                    <div class="sr-post-grid" id="sr-post-grid"></div>
-                    <p class="sr-kosong" id="sr-post-kosong" hidden></p>
-                    <div class="sr-more-wrap"><a href="posts.html" class="sr-more">Selengkapnya ❯</a></div>
-                </section>
-            </div>
+            <section class="sx-blok sx-blok-post">
+                <div class="sx-kepala"><h3>Postingan</h3></div>
+                <div class="sr-post-grid" id="sr-post-grid"></div>
+                <p class="sr-kosong" id="sr-post-kosong" hidden></p>
+            </section>
         </div>
-    </section>
+    </main>
 
     <footer>
         <div class="container footer-container">
@@ -123,22 +122,27 @@
             });
         }
         function cariPost(kata) {
-            return Object.keys(posts || {}).map(k => {
+            return Object.keys(posts || {}).filter(k => postBolehTampil(posts[k])).map(k => {
                 const p = posts[k];
                 return { k: k, p: p, n: nilai(p.caption, [p.caption, p.uploadDate, p.uploadDate ? formatDateIndonesian(p.uploadDate) : ''].join(' '), kata) };
             }).filter(x => x.n >= 0)
               .sort((a, b) => b.n - a.n || (b.p.timestamp || 0) - (a.p.timestamp || 0));
         }
         function kartuPost(x) {
-            const p = x.p, url = p.videoUrl || p.imageUrl || '';
-            const vid = /\.(mp4|webm|mov)(\?|$)/i.test(url);
-            const media = vid
-                ? '<video src="' + esc(url) + '" poster="' + esc(p.thumbnailUrl || '') + '" preload="none" playsinline muted loop></video><span class="sr-post-tipe">' + icon('play') + '</span>'
-                : '<img src="' + esc(url) + '" alt="Postingan" loading="lazy">';
+            const m = postTileInfo(x.p, icon('play'));
             return '<a href="post.html?id=' + encodeURIComponent(x.k) + '" class="sr-post">' +
-                   '<div class="sr-post-media">' + media + '<span class="sr-post-views">' + icon('eye') + ' ' + ringkas(views[x.k]) + '</span></div>' +
-                   '<p class="sr-post-cap">' + esc(p.caption || 'Tanpa keterangan') + '</p></a>';
+                   '<div class="sr-post-media">' + m.media + (m.ikon ? '<span class="sr-post-tipe">' + m.ikon + '</span>' : '') +
+                   '<span class="sr-post-views">' + icon('eye') + ' ' + ringkas(views[x.k]) + '</span></div>' +
+                   '<p class="sr-post-cap">' + esc(x.p.caption || 'Tanpa keterangan') + '</p></a>';
         }
+
+        $('sx-input').value = q;
+        $('sx-tab').addEventListener('click', e => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            $('sr-hasil').dataset.tab = b.dataset.t;
+            $('sx-tab').querySelectorAll('button').forEach(x => x.classList.toggle('aktif', x === b));
+        });
 
         function tutupDropdown() { document.querySelectorAll('#sr-filter .dropdown-list').forEach(l => l.classList.remove('show')); }
 
