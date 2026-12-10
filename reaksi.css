@@ -1,0 +1,78 @@
+/* =====================================================================
+   reaksi.css - gaya tombol Suka/Tidak Suka + perapian tata letak tombol
+   di watch.html, livestream.html dan radio.html (HP & laptop)
+   ===================================================================== */
+
+/* ---------- Baris tombol (laptop) ---------- */
+.wp-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.wp-actions .wp-btn,
+.wp-actions .rx-btn { min-height: 40px; box-sizing: border-box; line-height: 1; }
+.wp-actions .wp-btn svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.wp-actions .download-container { margin: 0; box-sizing: border-box; border-radius: 12px; }
+.wp-actions #download-area:empty { display: none; }
+.wp-actions #download-area { display: inline-flex; }
+
+/* ---------- Kelompok tombol Suka | Tidak suka ---------- */
+.rx-grup {
+    display: inline-flex; align-items: stretch; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.18); border-radius: 999px;
+    background: rgba(255,255,255,0.08); min-height: 40px; box-sizing: border-box;
+}
+.rx-grup[hidden] { display: none; }
+.rx-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 0 16px; background: transparent; border: 0; color: #fff;
+    font-weight: 600; font-size: .85rem; cursor: pointer;
+    transition: background .2s, color .2s;
+}
+.rx-btn + .rx-btn { border-left: 1px solid rgba(255,255,255,0.18); }
+.rx-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.rx-btn .rx-n[hidden] { display: none; }
+.rx-btn:hover { background: rgba(255,255,255,0.14); }
+.rx-suka.aktif { color: #ff914d; }
+.rx-tidak.aktif { color: #ff6b6b; }
+.rx-btn.aktif svg { fill: currentColor; animation: rx-pop .28s ease; }
+@keyframes rx-pop { 0% { transform: scale(.7); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+/* ---------- Pop up permintaan maaf ---------- */
+.rx-overlay {
+    position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center;
+    padding: 16px; background: rgba(0,0,0,0.65); backdrop-filter: blur(3px);
+}
+.rx-modal {
+    width: 100%; max-width: 440px; box-sizing: border-box; padding: 22px 20px 18px;
+    background: #17141f; color: #fff; border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+.rx-modal h3 { margin: 0 0 8px; font-size: 1.15rem; text-transform: none; letter-spacing: 0; }
+.rx-modal p { margin: 0 0 12px; line-height: 1.6; font-size: .92rem; color: #e1e1e8; }
+.rx-modal textarea {
+    width: 100%; box-sizing: border-box; resize: vertical; min-height: 96px; padding: 10px 12px;
+    background: rgba(255,255,255,0.06); color: #fff; font: inherit; font-size: .92rem;
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; outline: none;
+}
+.rx-modal textarea:focus { border-color: #ff914d; box-shadow: 0 0 0 3px rgba(255,145,77,0.2); }
+.rx-modal-aksi { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.rx-modal-aksi button {
+    padding: 10px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.08); color: #fff; font-weight: 600; font-size: .88rem; cursor: pointer;
+}
+.rx-modal-aksi .rx-kirim { background: linear-gradient(45deg, #8c52ff, #ff914d); border-color: transparent; }
+.rx-modal-aksi button:disabled { opacity: .6; cursor: default; }
+
+/* ---------- Livestream: tautan Kick / tautan langsung ---------- */
+.page-livestream .wp-meta .wp-chip { min-height: 32px; box-sizing: border-box; }
+
+/* ---------- HP ---------- */
+@media (max-width: 640px) {
+    .wp-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .wp-actions > .wp-btn { width: 100%; justify-content: center; }
+    .wp-actions > .rx-grup { width: 100%; }
+    .wp-actions > .rx-grup .rx-btn { flex: 1 1 0; padding: 0 10px; }
+    .wp-actions > #download-area { grid-column: 1 / -1; display: block; }
+    .wp-actions > #btn-buka-asli { grid-column: 1 / -1; }
+    .wp-actions .download-container { width: 100%; }
+    .page-livestream .wp-meta { gap: 8px; }
+    .page-livestream .wp-meta a.wp-chip { flex: 1 1 100%; justify-content: center; text-align: center; min-height: 40px; }
+    .rx-modal-aksi button { flex: 1; }
+}
