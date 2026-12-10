@@ -394,6 +394,8 @@
      <h4 style="margin:18px 0 10px;">📋 Perpustakaan & daftar putar <span id="drv-jumlah" style="color:#999; font-weight:normal;"></span></h4>
      <div class="admin-form-group"><label>Urutan putar (setelah semua lagu selesai, otomatis mengulang)</label>
          <select id="drv-urutan" onchange="drvSimpanUrutan()"><option value="urut">➡️ Berurutan sesuai daftar</option><option value="acak">🔀 Acak (urutan acak sama untuk semua pendengar)</option></select></div>
+     <div class="admin-form-group"><input type="text" id="drv-cari" placeholder="🔍 Cari lagu (judul atau artis)..." oninput="drvSaring()" autocomplete="off"></div>
+     <div id="drv-cari-info" style="font-size:12px; color:#999; margin-bottom:8px;"></div>
      <div id="drv-lagu">Memuat...</div>
 
      
@@ -3780,6 +3782,17 @@ function unggahAudioJeda(input) {
      drvSibuk--;
  }
 
+ function drvSaring() {
+     const kata = radEl('drv-cari').value.toLowerCase().split(/\s+/).filter(Boolean);
+     let cocok = 0;
+     radEl('drv-lagu').querySelectorAll('[data-cari]').forEach(k => {
+         const ada = kata.every(x => k.dataset.cari.indexOf(x) !== -1);
+         k.style.display = ada ? '' : 'none';
+         if (ada) cocok++;
+     });
+     radEl('drv-cari-info').textContent = kata.length ? (cocok ? cocok + ' lagu ditemukan' : 'Lagu tidak ditemukan') : '';
+ }
+
  function gambarDrv() {
      const w = radEl('drv-lagu'); w.textContent = '';
      const l = drvDaftar();
@@ -3809,11 +3822,12 @@ function unggahAudioJeda(input) {
              tombolJeda('✨', 'Isi otomatis judul & artis', 'btn-edit', () => drvRapikanLagu(t)),
              tombolJeda('🗑️', 'Hapus lagu', 'btn-edit', () => drvHapus(t))
          );
+         kartu.dataset.cari = ((t.title || '') + ' ' + (t.artist || '')).toLowerCase();
          kartu.append(atas, aksi);
          w.appendChild(kartu);
      });
+     drvSaring();
  }
-
  // ===== (bagian lama "Server Radio" sudah tidak dipakai) =====
 
  // Audio jeda lama belum punya durasi: ukur otomatis sekali lalu simpan
