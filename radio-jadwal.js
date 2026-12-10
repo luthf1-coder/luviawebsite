@@ -133,21 +133,22 @@
         return normal(siapkan(opsi), sekarang);
     }
 
-    // Beberapa lagu terakhir yang sudah diputar (tanpa jeda), terbaru lebih dulu
+    // Semua lagu yang diputar dalam 24 jam terakhir (tanpa jeda), terbaru lebih dulu
     function riwayat(opsi, sekarang, jumlah) {
         const m = siapkan(opsi);
         const hasil = [];
         if (!m) return hasil;
+        const sejak = sekarang - 24 * 60 * 60 * 1000;
         let titik = opsi.tutup ? Math.min(sekarang, opsi.tutup.batas) : sekarang;
         const batas = titik;
         for (let n = 0; n < jumlah * (m.J + 2) + 20 && hasil.length < jumlah; n++) {
-            if (titik < m.awal) break;
+            if (titik < m.awal || titik < sejak) break;
             const x = normal(m, titik);
-            if (x && x.jenis === 'lagu' && x.mulai + x.durMs <= batas + 1) hasil.push({ lagu: x.item, mulai: x.mulai });
             if (!x) { titik -= 1000; continue; }
+            if (x.jenis === 'lagu' && x.mulai >= sejak && x.mulai + x.durMs <= batas + 1) hasil.push({ lagu: x.item, mulai: x.mulai });
             titik = x.mulai - 1;
         }
-        keDaftar(m.a && m.a.riwayat).forEach(v => { if (hasil.length < jumlah) hasil.push({ lagu: { title: v.title, artist: v.artist }, mulai: v.mulai }); });
+        keDaftar(m.a && m.a.riwayat).forEach(v => { if (v.mulai >= sejak && hasil.length < jumlah) hasil.push({ lagu: { title: v.title, artist: v.artist }, mulai: v.mulai }); });
         return hasil;
     }
 
@@ -180,7 +181,7 @@
             mulai: x.slotMulai, ronde: x.ronde, g: x.g,
             slot: { lagu: ringkas(x.slot.lagu), jeda: x.slot.jeda.map(ringkas) },
             sisa: utama.concat(susulan), susulan: susulan,
-            riwayat: riwayat(lama, x.slotMulai, 15).map(v => ({ title: v.lagu.title || '', artist: v.lagu.artist || '', mulai: v.mulai }))
+            riwayat: riwayat(lama, x.slotMulai, 2000).map(v => ({ title: v.lagu.title || '', artist: v.lagu.artist || '', mulai: v.mulai }))
         };
     }
 
