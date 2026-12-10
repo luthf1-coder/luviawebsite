@@ -204,3 +204,11 @@ function resetKanalAdmin() {
         muatKanalAdmin();
     }).catch(function (e) { alert('Gagal: ' + e.message); });
 }
+
+
+// === Muat tambahan: Selengkapnya, total durasi, export Excel, suka/tidak suka ===
+(function () {
+    var s = document.createElement('script');
+    s.src = 'admin-musik-reaksi.js';
+    document.body.appendChild(s);
+})();
