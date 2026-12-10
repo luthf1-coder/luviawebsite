@@ -83,7 +83,7 @@
             <div class="wp-desc"><p id="rd-desk">Enjoy Listening... 24 Hours</p></div>
 
             <section class="rd-riwayat">
-                <h2>Music History</h2>
+                <h2>Music History Last 24/7</h2>
                 <ol id="rd-riwayat-list"></ol>
                 <p id="rd-riwayat-kosong" class="wp-empty">Not Avaible</p>
             </section>
@@ -586,7 +586,7 @@
     // Riwayat dihitung dari jadwal yang sama (tidak perlu disimpan di database)
     function gambarRiwayat() {
         const list = $('rd-riwayat-list');
-        const isi = online ? RadioJadwal.riwayat(opsiJadwal(), jamServer(), 15) : [];
+        const isi = online ? RadioJadwal.riwayat(opsiJadwal(), jamServer(), 2000) : [];
         list.textContent = '';
         isi.forEach(v => {
             const li = document.createElement('li');
