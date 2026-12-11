@@ -139,6 +139,7 @@
         s.waktu = Date.now();
         if (hasil) { s.state = 'ok'; s.lambat = hasil.ms > BATAS_LAMBAT_MS; s.durUkur = hasil.dur; }
         else { s.state = 'gagal'; s.alasan = await alasanGagal(item); if (STATUS[item.kunci] !== s) return; }
+        if (window.luviaTandaiRusak) window.luviaTandaiRusak(item, s.state === 'gagal');
         ubahTampilan();
     }
 
