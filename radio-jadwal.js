@@ -38,9 +38,9 @@
 
     // opsi: { epoch, urutan, lagu:[], jeda:{aktif, mode, daftar:[]}, antrean, tutup }
     function siapkan(opsi) {
-        const lagu = (opsi.lagu || []).filter(l => ms(l.dur) >= 1000);
+        const lagu = (opsi.lagu || []).filter(l => ms(l.dur) >= 1000 && l.rusak !== true);
         const jd = opsi.jeda || {};
-        const jedaList = jd.aktif ? (jd.daftar || []).filter(j => ms(j.dur) >= 500) : [];
+        const jedaList = jd.aktif ? (jd.daftar || []).filter(j => ms(j.dur) >= 500 && j.rusak !== true) : [];
         const semua = jedaList.length > 0 && jd.mode === 'semua';
         const J = jedaList.length;
         const epoch = Number(opsi.epoch) || 0;
@@ -75,6 +75,22 @@
             panjang.push(total); S += total;
         }
         return { a, awal, ronde, lagu, N, J, P, S, L0, panjang, gLanjut, slotPertama, jedaSetelah, urutanPutaran, panjangSlot, modeAcak };
+    }
+
+    // Memilih lagu yang disiarkan: "Semua Lagu" atau gabungan playlist yang dicentang (tanpa lagu dobel)
+    function pilih(daftar, cfg) {
+        if (!cfg || cfg.semuaSiar !== false) return daftar;
+        const pl = cfg.playlist || {}, peta = {}, sudah = {}, hasil = [];
+        daftar.forEach(l => { peta[l.id] = l; });
+        Object.keys(pl).filter(k => pl[k] && pl[k].siar === true && pl[k].lagu)
+            .sort((a, b) => (pl[a].urutan || 0) - (pl[b].urutan || 0) || a.localeCompare(b))
+            .forEach(k => {
+                const isi = pl[k].lagu;
+                Object.keys(isi).sort((a, b) => isi[a] - isi[b] || a.localeCompare(b)).forEach(id => {
+                    if (peta[id] && !sudah[id]) { sudah[id] = true; hasil.push(peta[id]); }
+                });
+            });
+        return hasil;
     }
 
     // Mencari item yang berbunyi di dalam satu putaran, r = ms sejak awal putaran
@@ -166,21 +182,32 @@
         const aktif = (baru.lagu || []).filter(l => ms(l.dur) >= 1000);
         const idAktif = aktif.map(l => l.id);
         const idLama = (lama.lagu || []).map(l => l.id);
-        const a = lama.antrean || {};
-        // lagu yang menyusul di tengah putaran (selalu di bawah, tidak diacak)
+         const a = lama.antrean || {};
+        // lagu yang sudah diputar di putaran ini (tidak boleh masuk antrean lagi)
+        const sudah = (Number(a.ronde) || 0) === x.ronde ? keDaftar(a.sudah) : [];
+        idLama.concat(x.slot.lagu.id).forEach(id => { if (x.sisa.indexOf(id) === -1 && sudah.indexOf(id) === -1) sudah.push(id); });
+        // lagu yang menyusul
         const susulanLama = keDaftar(a.susulan);
         let utama = x.sisa.filter(id => idAktif.indexOf(id) !== -1 && susulanLama.indexOf(id) === -1);
         let susulan = x.sisa.filter(id => idAktif.indexOf(id) !== -1 && susulanLama.indexOf(id) !== -1);
         aktif.forEach(l => {
-            if (idLama.indexOf(l.id) === -1 && x.sisa.indexOf(l.id) === -1 && x.slot.lagu.id !== l.id) susulan.push(l.id);
+            if (idLama.indexOf(l.id) === -1 && x.sisa.indexOf(l.id) === -1 && x.slot.lagu.id !== l.id && sudah.indexOf(l.id) === -1) susulan.push(l.id);
         });
         if (lama.urutan !== baru.urutan) {             // mode acak/urut diganti: berlaku untuk sisa putaran ini
             utama = baru.urutan === 'acak' ? acak(utama, Math.floor(sekarang / 1000)) : idAktif.filter(id => utama.indexOf(id) !== -1);
         }
+        let mulai = x.slotMulai, sisa = utama.concat(susulan);
+        let slot = { lagu: ringkas(x.slot.lagu), jeda: x.slot.jeda.map(ringkas) };
+        if (x.jenis === 'lagu' && (baru.rusak || {})[x.slot.lagu.id]) {   // lagu yang sedang diputar rusak: lompati sekarang
+            const lanjut = aktif.find(l => l.id === sisa[0]);
+            mulai = Math.round(sekarang);
+            sisa = sisa.slice(1);
+            slot = lanjut ? { lagu: ringkas(lanjut), jeda: x.slot.jeda.map(ringkas) } : null;
+        }
         return {
-            mulai: x.slotMulai, ronde: x.ronde, g: x.g,
-            slot: { lagu: ringkas(x.slot.lagu), jeda: x.slot.jeda.map(ringkas) },
-            sisa: utama.concat(susulan), susulan: susulan,
+            mulai: mulai, ronde: x.ronde, g: x.g,
+            slot: slot,
+            sisa: sisa, susulan: susulan, sudah: sudah,
             riwayat: riwayat(lama, x.slotMulai, 2000).map(v => ({ title: v.lagu.title || '', artist: v.lagu.artist || '', mulai: v.mulai }))
         };
     }
@@ -202,6 +229,6 @@
         return t;
     }
 
-    root.RadioJadwal = { hitung: hitung, riwayat: riwayat, siapkan: siapkan, jangkar: jangkar, jangkarAwal: jangkarAwal, penutup: penutup };
+    root.RadioJadwal = { pilih: pilih, hitung: hitung, riwayat: riwayat, siapkan: siapkan, jangkar: jangkar, jangkarAwal: jangkarAwal, penutup: penutup };
     if (typeof module !== 'undefined' && module.exports) module.exports = root.RadioJadwal;
 })(typeof window !== 'undefined' ? window : globalThis);
