@@ -17,7 +17,8 @@ const RadioAdmin = (function () {
         return {
             epoch: Number(c.mulai) || 0,
             urutan: c.urutan === 'acak' ? 'acak' : 'urut',
-            lagu: daftar(lagu).filter(t => t.pakai === true && t.dur > 0),
+            lagu: RadioJadwal.pilih(daftar(lagu).filter(t => t.pakai === true && t.dur > 0 && t.rusak !== true), c),
+            rusak: daftar(lagu).reduce((m, t) => { if (t.rusak === true) m[t.id] = true; return m; }, {}),
             jeda: { aktif: j.aktif === true, mode: j.mode === 'semua' ? 'semua' : 'bergantian', daftar: daftar(j.daftar).filter(x => x.pakai === true && x.dur > 0 && !x.closing) },
             antrean: c.antrean || null,
             tutup: c.tutup || null
