@@ -814,7 +814,9 @@ async function updateKickBadgeStatus(badgeId) {
      const d = dataLaguRadio || {};
      return Object.keys(d).some(id => {
          const t = d[id];
-         if (!t || t.pakai !== true || !(t.dur > 0)) return false;
+         if (!t || t.pakai !== true || !(t.dur > 0) || t.rusak === true) return false;
+         const c = dataKartuRadio || {};
+         if (c.semuaSiar === false && !Object.values(c.playlist || {}).some(p => p && p.siar === true && p.lagu && p.lagu[id])) return false;
          if (t.src === 'drive') return /^[A-Za-z0-9_-]{10,100}$/.test(id);
          if (t.src === 'kv') return /^[a-z0-9]{8,40}$/.test(id);
          return /^https:\/\/[^\s"'<>]+$/i.test(t.url || '');
