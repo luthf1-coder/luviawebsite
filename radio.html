@@ -278,7 +278,7 @@
     function opsiJadwal() {
         const c = cfg || {}, tr = tracks || {}, jd = jedaCfg || {};
         const daftarLagu = Object.keys(tr).map(id => Object.assign({ id: id }, tr[id]))
-            .filter(t => t && t.pakai === true && t.dur > 0 && alamatLagu(t)).sort(urut);
+            .filter(t => t && t.pakai === true && t.dur > 0 && t.rusak !== true && alamatLagu(t)).sort(urut);
         const daftarJeda = Object.keys(jd.daftar || {}).map(id => Object.assign({ id: id }, jd.daftar[id]))
             .filter(j => j && j.pakai === true && !j.closing && j.dur > 0 && /^https:\/\/[^\s"'<>]+$/i.test(j.url || '')).sort(urut);
         return {
@@ -286,7 +286,7 @@
             tutup: c.aktif === true ? null : (c.tutup || null),
             epoch: Number(c.mulai) || 0,
             urutan: c.urutan === 'acak' ? 'acak' : 'urut',
-            lagu: daftarLagu,
+            lagu: RadioJadwal.pilih(daftarLagu, c),
             jeda: { aktif: jd.aktif === true, mode: jd.mode === 'semua' ? 'semua' : 'bergantian', daftar: daftarJeda }
         };
     }
@@ -353,6 +353,12 @@
         }
     }
     setInterval(sinkron, 1000);
+    // Hitung mundur saat admin sedang menyiapkan siaran
+    setInterval(() => {
+        if (online) return;
+        const sisa = Math.ceil((((cfg && cfg.persiapan) || 0) - jamServer()) / 1000);
+        $('rd-badge').textContent = sisa > 0 && sisa <= 60 ? 'Mulai ' + sisa + ' dtk' : 'Offline';
+    }, 500);
 
     function mulai() {
         if (!online) return;
