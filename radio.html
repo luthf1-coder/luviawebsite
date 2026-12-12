@@ -28,6 +28,7 @@
                     <video id="rd-video" class="rd-visual" muted loop playsinline preload="metadata" disablepictureinpicture hidden></video>
                     <img id="rd-offline" class="rd-visual" alt="Siaran radio sedang tidak aktif" hidden>
                     <div class="yt-shade"></div>
+                    <div class="yt-atas" id="yt-atas" aria-hidden="true"><strong id="yt-judul"></strong><span id="yt-lagu" hidden></span></div>
                     <div class="yt-spinner"></div>
                     <div class="yt-toast yt-glass" id="yt-toast"></div>
                     <button type="button" id="yt-big" class="yt-big" disabled aria-label="Putar siaran"><svg viewBox="0 0 24 24"><path d="M8 5.6c0-.9 1-1.5 1.8-1l9.4 6.4c.7.5.7 1.5 0 2L9.8 19.4c-.8.5-1.8-.1-1.8-1z"/></svg></button>
@@ -274,8 +275,22 @@
     function alamatLagu(t) {
         if (t.src === 'drive') return /^[A-Za-z0-9_-]{10,100}$/.test(t.id) ? '/api/audio?id=' + encodeURIComponent(t.id) : '';
         if (t.src === 'kv') return /^[a-z0-9]{8,40}$/.test(t.id) ? '/api/kv?id=' + encodeURIComponent(t.id) : '';
-        return /^https:\/\/[^\s"'<>]+$/i.test(t.url || '') ? t.url : '';
+        const langsung = /^https:\/\/[^\s"'<>]+$/i.test(t.url || '') ? t.url : '';
+        if (!langsung) return '';
+        return /^[A-Za-z0-9_-]{1,64}$/.test(t.id) ? '/api/siap?k=lagu&id=' + encodeURIComponent(t.id) : langsung;
+
     }
+
+    // Alamat yang benar-benar diputar (link langsung dan jeda lewat Cloudflare supaya anti lag)
+    function alamatPutar(x) {
+        if (x.jenis === 'lagu') return alamatLagu(x.item);
+        if (x.jenis === 'jeda' && /^[A-Za-z0-9_-]{1,64}$/.test(x.item.id || '') && /^https:\/\//i.test(x.item.url || '')) {
+            return '/api/siap?k=jeda&id=' + encodeURIComponent(x.item.id);
+        }
+        return x.item.url;
+    }
+
+    
     function opsiJadwal() {
         const c = cfg || {}, tr = tracks || {}, jd = jedaCfg || {};
         const daftarLagu = Object.keys(tr).map(id => Object.assign({ id: id }, tr[id]))
@@ -312,7 +327,7 @@
 
     // posisi = null: baru bergabung (loncat ke detik siaran). posisi = angka: mulai dari detik itu
     function muatItem(x, posisi) {
-        const url = x.jenis === 'lagu' ? alamatLagu(x.item) : x.item.url;
+        const url = alamatPutar(x);
         kunciAktif = x.kunci + '|' + url;
         itemAktif = x; gagalTotal = false; posisiCek = -1; waktuGerak = Date.now();
         posisiDengar = -1; posisiMuat = posisi; waktuMuat = jamServer();
@@ -347,6 +362,23 @@
     function itemBerikut() {
         return RadioJadwal.hitung(opsiJadwal(), itemAktif.mulai + itemAktif.durMs + 50);
     }
+
+        // ---------- SIAPKAN LAGU BERIKUTNYA (disimpan sementara di Cloudflare) ----------
+    const WAKTU_SIAP = 120 * 1000;   // mulai menyiapkan 2 menit sebelum lagu berganti
+    let kunciSiap = '';
+    function hangatkan(kini) {
+        if (!itemAktif || audio.ended || gagalTotal) return;
+        const sisa = itemAktif.mulai + itemAktif.durMs - kini;
+        if (sisa <= 0 || sisa > WAKTU_SIAP) return;
+        const y = itemBerikut();
+        if (!y || y.kunci === kunciSiap) return;
+        const alamat = alamatPutar(y);
+        if (alamat.indexOf('/api/siap?') !== 0) return;
+        kunciSiap = y.kunci;
+        // jeda acak 0-8 detik supaya ratusan pendengar tidak menyiapkan bersamaan
+        setTimeout(() => { fetch(alamat + '&hangat=1', { cache: 'no-store' }).catch(() => {}); }, Math.random() * 8000);
+    }
+
 
     // Seberapa jauh (ms) pendengar ini tertinggal dari siaran
     function hitungTelat(kini) {
@@ -386,6 +418,7 @@
         if (!audio.ended && !audio.seeking && audio.readyState >= 2 && audio.currentTime > 0) posisiDengar = audio.currentTime;
         if (hitungTelat(kini) > BATAS_TELAT) { mintaRefresh(); return; }
         if (timerCoba) return;
+        hangatkan(kini);
 
         // Masih berbunyi atau masih memuat: JANGAN dipotong
         if (!audio.ended && !gagalTotal) {
