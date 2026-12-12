@@ -4603,3 +4603,17 @@ html.kp-kunci { overflow: hidden; }
     .page-radio .yt-atas { padding-left: 16px; padding-right: 16px; }
     .page-radio .yt-atas strong { font-size: 1rem; }
 }
+
+
+/* ===== Menu kualitas suara radio ===== */
+.page-radio .yt-kual { position: relative; }
+.page-radio .yt-kual[data-q="sedang"]::after, .page-radio .yt-kual[data-q="hemat"]::after { content: ""; position: absolute; top: 4px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #ff914d; box-shadow: 0 0 8px #ff914d; }
+.page-radio .yt-menu { position: absolute; right: 12px; bottom: 100%; margin-bottom: 4px; z-index: 6; width: 232px; padding: 8px; border-radius: 16px; display: flex; flex-direction: column; gap: 2px; }
+.page-radio .yt-menu[hidden] { display: none; }
+.page-radio .yt-menu-judul { padding: 6px 10px 8px; font-size: .72rem; font-weight: 700; letter-spacing: .5px; color: rgba(255,255,255,0.7); }
+.page-radio .yt-player .yt-opsi { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 10px; font-size: .85rem; text-align: left; transition: background .2s; }
+.page-radio .yt-player .yt-opsi small { font-size: .72rem; color: rgba(255,255,255,0.62); }
+.page-radio .yt-player .yt-opsi:hover { background: rgba(255,255,255,0.12); }
+.page-radio .yt-player .yt-opsi.terpilih { background: linear-gradient(45deg, rgba(140,82,255,0.45), rgba(255,145,77,0.35)); }
+.page-radio .yt-menu-cat { padding: 6px 10px 4px; font-size: .7rem; line-height: 1.4; color: rgba(255,255,255,0.55); }
+.page-radio .yt-player.menu-buka .yt-bar { opacity: 1; transform: none; pointer-events: auto; }
