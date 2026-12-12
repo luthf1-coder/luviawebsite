@@ -146,6 +146,26 @@
         if (penting) timerToast = setTimeout(() => toast.classList.remove('tampil'), 6000);
     }).observe(ket, { childList: true });
     audio.addEventListener('playing', () => stage.classList.remove('is-loading'));
+        // ---------- JUDUL DI ATAS PEMUTAR (tampil saat layar penuh) ----------
+    const atasJudul = $('yt-judul'), atasLagu = $('yt-lagu');
+    function segarkanAtas() {
+        if (!atasJudul || !atasLagu) return;
+        atasJudul.textContent = ($('rd-judul') && $('rd-judul').textContent.trim()) || 'LUVIA MUSIC STATION LIVE';
+        const ada = $('rd-now') && !$('rd-now').hidden;
+        const j = ada ? $('rd-now-judul').textContent.trim() : '';
+        let a = ada ? $('rd-now-artis').textContent.trim() : '';
+        if (/^tidak diketahui$/i.test(a)) a = '';
+        const teksLagu = j ? (a ? a + ' - ' + j : j) : '';
+        atasLagu.textContent = teksLagu;
+        atasLagu.hidden = !teksLagu;
+    }
+    ['rd-judul', 'rd-now-judul', 'rd-now-artis'].forEach(id => {
+        const el = $(id);
+        if (el) new MutationObserver(segarkanAtas).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+    if ($('rd-now')) new MutationObserver(segarkanAtas).observe($('rd-now'), { attributes: true, attributeFilter: ['hidden'] });
+    segarkanAtas();
+
 })();
 
 // ============================================================
