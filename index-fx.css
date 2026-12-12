@@ -224,3 +224,22 @@
     .lvx-play, .lvx-play::before, .lvx-play::after, .lvx-aura, .lvx-eq i, .lvx-card::after, .lvx-eyebrow i { animation: none !important; }
     .fx-reveal { opacity: 1; transform: none; transition: none; }
 }
+
+
+/* ===== TOMBOL GESER HEADER BERANDA ===== */
+.hero-nav {
+    position: absolute; top: 50%; transform: translateY(-50%); z-index: 5;
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .25);
+    background: rgba(10, 9, 16, .45);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    color: #fff; font-size: 18px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity .25s, background .25s;
+}
+.hero-prev { left: 14px; }
+.hero-next { right: 14px; }
+.hero-carousel:hover .hero-nav { opacity: 1; }
+.hero-nav:hover { background: rgba(255, 145, 77, .55); }
+/* di HP cukup geser pakai jari, tombol disembunyikan */
+@media (hover: none) { .hero-nav { display: none; } }
