@@ -2574,3 +2574,37 @@ const DEV_ID = (function () {
         });
     });
 })();
+
+
+// Penghitung huruf untuk kolom chat & komentar (admin: tanpa batas)
+(function () {
+    const BATAS = [['#chat-text', 200], ['#chat-isi', 1000], ['#post-comment-text', 500], ['#comment-text', 500],
+        ['textarea[id^="reply-text-"]', 500], ['.rt-saran', 500], ['.rx-modal textarea', 500], ['.dlg-input', 500], ['#admin-chat-input', 1000]];
+    let kolom = null, batas = 0, jam = null;
+    const label = document.createElement('div');
+    label.style.cssText = 'position:fixed;z-index:100002;pointer-events:none;display:none;padding:2px 8px;border-radius:999px;background:rgba(10,9,16,.88);color:#fff;font:600 11px/1.5 sans-serif';
+    const bebas = el => IS_ADMIN_BROWSER || el.id === 'admin-chat-input';
+    function gambar() {
+        if (!kolom || !kolom.isConnected) return tutup();
+        const n = kolom.value.length, r = kolom.getBoundingClientRect();
+        label.textContent = bebas(kolom) ? n + ' huruf (admin, tanpa batas)' : n + '/' + batas + ' huruf';
+        label.style.color = !bebas(kolom) && n >= batas * 0.9 ? '#ff914d' : '#fff';
+        label.style.display = 'block';
+        label.style.left = Math.max(4, r.right - label.offsetWidth) + 'px';
+        label.style.top = Math.max(4, r.top - label.offsetHeight - 2) + 'px';
+    }
+    function tutup() { clearInterval(jam); kolom = null; label.style.display = 'none'; }
+    document.addEventListener('focusin', e => {
+        const cocok = e.target.matches && BATAS.find(b => e.target.matches(b[0]));
+        if (!cocok) return;
+        clearInterval(jam);
+        kolom = e.target;
+        batas = Number(kolom.getAttribute('maxlength')) || cocok[1];
+        if (bebas(kolom)) kolom.removeAttribute('maxlength'); else kolom.maxLength = batas;
+        if (!label.isConnected) document.body.appendChild(label);
+        gambar();
+        jam = setInterval(gambar, 300);   // ikut berubah saat kolom dikosongkan atau halaman digulir
+    });
+    document.addEventListener('input', e => { if (e.target === kolom) gambar(); });
+    document.addEventListener('focusout', e => { if (e.target === kolom) tutup(); });
+})();
