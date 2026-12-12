@@ -22,7 +22,7 @@
     function tampilkan() {
         stage.classList.remove('sembunyi');
         clearTimeout(timerSembunyi);
-        timerSembunyi = setTimeout(() => { if (sedangPutar()) stage.classList.add('sembunyi'); }, 2800);
+        timerSembunyi = setTimeout(() => { if (sedangPutar() && !stage.classList.contains('menu-buka')) stage.classList.add('sembunyi'); }, 2800);
     }
     ['pointermove', 'pointerdown', 'focusin', 'keydown'].forEach(n => stage.addEventListener(n, tampilkan));
     stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && sedangPutar()) stage.classList.add('sembunyi'); });
@@ -165,6 +165,44 @@
     });
     if ($('rd-now')) new MutationObserver(segarkanAtas).observe($('rd-now'), { attributes: true, attributeFilter: ['hidden'] });
     segarkanAtas();
+    // ---------- MENU KUALITAS SUARA ----------
+    const tombolKual = $('yt-kual'), menuKual = $('yt-menu');
+    const KUNCI_KUAL = 'luvia_radio_kual';
+    const NAMA_KUAL = { asli: 'Asli', sedang: 'Sedang (64 kbps)', hemat: 'Hemat data (32 kbps)' };
+    function bacaKual() {
+        try { const q = localStorage.getItem(KUNCI_KUAL); return q === 'sedang' || q === 'hemat' ? q : 'asli'; } catch (e) { return 'asli'; }
+    }
+    if (tombolKual && menuKual) {
+        const tandaiKual = () => {
+            const q = bacaKual();
+            menuKual.querySelectorAll('.yt-opsi').forEach(b => {
+                const on = b.dataset.q === q;
+                b.classList.toggle('terpilih', on);
+                b.setAttribute('aria-checked', String(on));
+            });
+            tombolKual.dataset.q = q;
+            tombolKual.title = 'Kualitas suara: ' + NAMA_KUAL[q];
+        };
+        const bukaMenu = buka => {
+            menuKual.hidden = !buka;
+            stage.classList.toggle('menu-buka', buka);
+            tombolKual.setAttribute('aria-expanded', String(buka));
+            if (buka) tampilkan();
+        };
+        tombolKual.addEventListener('click', e => { e.stopPropagation(); bukaMenu(menuKual.hidden); });
+        menuKual.addEventListener('click', e => {
+            e.stopPropagation();
+            const b = e.target.closest('.yt-opsi');
+            if (!b) return;
+            try { localStorage.setItem(KUNCI_KUAL, b.dataset.q); } catch (err) {}
+            tandaiKual();
+            bukaMenu(false);
+        });
+        document.addEventListener('click', e => { if (!menuKual.hidden && !e.target.closest('#yt-menu, #yt-kual')) bukaMenu(false); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menuKual.hidden) bukaMenu(false); });
+        tandaiKual();
+    }
+
 
 })();
 
