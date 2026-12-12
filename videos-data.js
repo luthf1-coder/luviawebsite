@@ -1373,6 +1373,15 @@ function bangunPopup(p, onTutup) {
 
 window.tampilkanPreviewPopup = function (p) { document.body.appendChild(bangunPopup(p, null)); };
 
+// ---------- Menunggu skeleton loading selesai (dari skeleton.js) ----------
+function luviaTunggu() {
+    return new Promise(function (lanjut) {
+        if (typeof window.luviaSiap !== 'function') { lanjut(); return; }
+        window.luviaSiap(function () { setTimeout(lanjut, 500); });
+    });
+}
+
+
 // ---------- Antrean pop-up dari Firebase ----------
 function kunciPopup(p) { return 'luvia_popup_' + p.id + '_' + (p.versi || 0); }
 
@@ -1399,6 +1408,7 @@ async function jalankanPopup() {
     } catch (e) { return; }
     daftar = daftar.filter(p => p.aktif !== false && layakTampil(p)).sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
     const antrean = daftar.filter(p => p.posisi !== 'bawah').concat(daftar.filter(p => p.posisi === 'bawah'));
+    await luviaTunggu();
     tampilkanAntrean(antrean);
 }
 
@@ -1459,7 +1469,7 @@ function cekBrowserBermasalah() {
     const tampil = () => {
         if (!masalah.length || bacaSesi('luvia_warn_browser')) return;
         simpanSesi('luvia_warn_browser', '1');
-        tampilkanPeringatanBrowser(masalah);
+        luviaTunggu().then(() => tampilkanPeringatanBrowser(masalah));
     };
 
     if (typeof firebase !== 'undefined' && firebase.apps.length) {
@@ -1478,7 +1488,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (HALAMAN_ADMIN) return;
     const storageOk = cekStorage();
     if (storageOk && bacaLokal(KEY_CONSENT) !== 'ya') {
-        tampilkanCookie(() => { jalankanPopup(); mulaiRating(); mulaiPresence(); });
+        luviaTunggu().then(() => tampilkanCookie(() => { jalankanPopup(); mulaiRating(); mulaiPresence(); }));
     } else {
         jalankanPopup();
         mulaiRating();
@@ -1693,6 +1703,7 @@ function mulaiRating() {
 
     function coba() {
         if (bacaSesi('luvia_rt_tampil')) return;
+        if (window.LUVIA_SIAP === false) return;
         if (document.querySelector('.pop-overlay')) return;     // jangan menumpuk dengan pop-up lain
         if (window.player && window.player.playing) return;     // tunggu video berhenti
         simpanSesi('luvia_rt_tampil', '1');
@@ -2464,7 +2475,7 @@ const DEV_ID = (function () {
                 try { clearInterval(slideInterval); } catch (er) {}
             }
             var px = dx;
-            var diUjung = (currentSlide === 0 && dx > 0) || (currentSlide === totalSlides - 1 && dx < 0);
+            var diUjung = false;
             if (diUjung) px = dx * 0.3;            // di ujung terasa "tertahan"
             inner.style.transform = 'translateX(calc(-' + (currentSlide * 100) + '% + ' + px + 'px))';
         });
@@ -2481,8 +2492,8 @@ const DEV_ID = (function () {
             var lebar = hero.clientWidth || 1;
             var cepat = Math.abs(dx) / Math.max(1, Date.now() - t0) > 0.5;
             var cukup = Math.abs(dx) > lebar * 0.18 || (cepat && Math.abs(dx) > 30);
-            if (cukup && dx < 0 && currentSlide < totalSlides - 1) nextSlide();
-            else if (cukup && dx > 0 && currentSlide > 0) prevSlide();
+            if (cukup && dx < 0) nextSlide();
+            else if (cukup && dx > 0) prevSlide();
             else updateCarousel();
             resetInterval();
         }
