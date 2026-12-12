@@ -247,7 +247,7 @@ el.dataset.admin = c.isAdmin ? '1' : '';
     // ---------- KIRIM / SIMPAN EDIT ----------
     formChat.addEventListener('submit', async e => {
         e.preventDefault();
-        const teks = inTeks.value.trim().slice(0, 200);
+        const teks = IS_ADMIN_BROWSER ? inTeks.value.trim() : inTeks.value.trim().slice(0, 200);
         if (!teks) return;
         if (!uid) { alert('Chat belum siap. Pastikan cookie/penyimpanan browser tidak diblokir lalu muat ulang halaman.'); return; }
 
@@ -260,7 +260,7 @@ el.dataset.admin = c.isAdmin ? '1' : '';
 
         const info = await siapkanPengirimAsync(kolomNama.ambil());
         if (!info.ok) { alert(info.pesan); return; }
-        if (Date.now() - terakhirKirim < 1500) return;       // anti-spam
+        if (!info.isAdmin && Date.now() - terakhirKirim < 1500) return;       // anti-spam (admin bebas)
         terakhirKirim = Date.now();
         if (!info.isAdmin) kolomNama.segarkan();
 
