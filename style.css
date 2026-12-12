@@ -4589,3 +4589,17 @@ html.kp-kunci { overflow: hidden; }
     .page-search #sr-video-grid .video-details p { font-size: .7rem; line-height: 1.7; }
     .page-search .sr-post-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+
+/* ===== Judul di atas pemutar radio saat layar penuh (ala YouTube) ===== */
+.page-radio .yt-atas { position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: calc(18px + env(safe-area-inset-top, 0px)) 24px 46px; background: linear-gradient(rgba(8,6,16,0.72), rgba(8,6,16,0)); pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .3s, transform .3s, visibility .3s; }
+.page-radio .yt-atas strong { display: block; font-size: 1.2rem; font-weight: 700; line-height: 1.3; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }
+.page-radio .yt-atas span { display: block; margin-top: 3px; font-size: .9rem; color: rgba(255,255,255,0.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }
+.page-radio .yt-atas [hidden] { display: none; }
+.page-radio .yt-player:fullscreen .yt-atas, .page-radio .yt-player.yt-penuh .yt-atas { opacity: 1; visibility: visible; transform: none; }
+.page-radio .yt-player.sembunyi .yt-atas { opacity: 0; transform: translateY(-8px); }
+.page-radio .yt-player:fullscreen .yt-toast, .page-radio .yt-player.yt-penuh .yt-toast { top: 84px; }
+@media (max-width: 600px) {
+    .page-radio .yt-atas { padding-left: 16px; padding-right: 16px; }
+    .page-radio .yt-atas strong { font-size: 1rem; }
+}
