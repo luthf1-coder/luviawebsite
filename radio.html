@@ -559,7 +559,7 @@
     // ---------- KIRIM / SIMPAN EDIT ----------
     formChat.addEventListener('submit', async e => {
         e.preventDefault();
-        const teks = inTeks.value.trim().slice(0, 200);
+        const teks = IS_ADMIN_BROWSER ? inTeks.value.trim() : inTeks.value.trim().slice(0, 200);
         if (!teks) return;
         if (!uid) { alert('Chat belum siap. Pastikan cookie/penyimpanan browser tidak diblokir lalu muat ulang halaman.'); return; }
 
