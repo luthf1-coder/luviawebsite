@@ -34,6 +34,14 @@
                     <button type="button" id="yt-big" class="yt-big" disabled aria-label="Putar siaran"><svg viewBox="0 0 24 24"><path d="M8 5.6c0-.9 1-1.5 1.8-1l9.4 6.4c.7.5.7 1.5 0 2L9.8 19.4c-.8.5-1.8-.1-1.8-1z"/></svg></button>
                     <div class="yt-bar">
                         <div class="yt-line"><span></span></div>
+                        <div class="yt-menu yt-glass" id="yt-menu" role="menu" hidden>
+                            <div class="yt-menu-judul">KUALITAS SUARA</div>
+                            <button type="button" class="yt-opsi" role="menuitemradio" data-q="asli"><span>Asli</span><small>Terbaik</small></button>
+                            <button type="button" class="yt-opsi" role="menuitemradio" data-q="sedang"><span>Sedang</span><small>64 kbps</small></button>
+                            <button type="button" class="yt-opsi" role="menuitemradio" data-q="hemat"><span>Hemat data</span><small>32 kbps</small></button>
+                            <p class="yt-menu-cat">Berlaku mulai lagu berikutnya. Pilih Hemat data jika koneksi internetmu lambat.</p>
+                        </div>
+
                         <div class="yt-row">
                             <button type="button" id="rd-play" class="yt-btn yt-glass" disabled aria-label="Putar siaran" title="Putar / jeda (k)">
                                 <svg class="i-putar" viewBox="0 0 24 24"><path d="M8 5.6c0-.9 1-1.5 1.8-1l9.4 6.4c.7.5.7 1.5 0 2L9.8 19.4c-.8.5-1.8-.1-1.8-1z"/></svg>
@@ -53,6 +61,7 @@
                             <button type="button" id="yt-live" class="yt-live yt-glass" disabled title="Ke siaran langsung"><i></i><span id="rd-badge">Loading...</span></button>
                             <span class="yt-space"></span>
                             <div class="yt-group yt-glass">
+                                <button type="button" id="yt-kual" class="yt-btn yt-kual" data-q="asli" aria-label="Kualitas suara" title="Kualitas suara" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 12h2M12 12h8M4 17h9M19 17h1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
                                 <button type="button" id="yt-next" class="yt-btn" aria-label="Video selanjutnya" title="Video selanjutnya"><svg viewBox="0 0 24 24"><path d="M5 6.7c0-.9 1-1.4 1.7-.9l7.6 5.3c.6.4.6 1.4 0 1.8l-7.6 5.3c-.7.5-1.7 0-1.7-.9z"/><rect x="16.5" y="5.5" width="2.6" height="13" rx="1"/></svg></button>
                                 <button type="button" id="yt-full" class="yt-btn" aria-label="Layar penuh" title="Layar penuh (f)">
                                     <svg class="i-besar" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -281,13 +290,27 @@
 
     }
 
-    // Alamat yang benar-benar diputar (link langsung dan jeda lewat Cloudflare supaya anti lag)
-    function alamatPutar(x) {
+    // Kualitas pilihan pendengar (disimpan di perangkatnya sendiri: asli / sedang / hemat)
+    const KUNCI_KUAL = 'luvia_radio_kual';
+    function kualitasKini() {
+        try { const q = localStorage.getItem(KUNCI_KUAL); return q === 'sedang' || q === 'hemat' ? q : 'asli'; } catch (e) { return 'asli'; }
+    }
+    // Alamat kualitas ASLI (jalur Tahap 1: link langsung dan jeda lewat Cloudflare supaya anti lag)
+    function alamatAsli(x) {
         if (x.jenis === 'lagu') return alamatLagu(x.item);
         if (x.jenis === 'jeda' && /^[A-Za-z0-9_-]{1,64}$/.test(x.item.id || '') && /^https:\/\//i.test(x.item.url || '')) {
             return '/api/siap?k=jeda&id=' + encodeURIComponent(x.item.id);
         }
         return x.item.url;
+    }
+    // Alamat yang benar-benar diputar: kualitas pilihan pendengar bila bukan "asli"
+    function alamatPutar(x) {
+        const dasar = alamatAsli(x);
+        const q = kualitasKini();
+        if (q !== 'asli' && dasar && (x.jenis === 'lagu' || x.jenis === 'jeda') && /^[A-Za-z0-9_-]{1,64}$/.test((x.item && x.item.id) || '')) {
+            return '/api/kualitas?k=' + x.jenis + '&id=' + encodeURIComponent(x.item.id) + '&q=' + q;
+        }
+        return dasar;
     }
 
     
@@ -364,20 +387,33 @@
     }
 
         // ---------- SIAPKAN LAGU BERIKUTNYA (disimpan sementara di Cloudflare) ----------
-    const WAKTU_SIAP = 120 * 1000;   // mulai menyiapkan 2 menit sebelum lagu berganti
-    let kunciSiap = '';
-    function hangatkan(kini) {
-        if (!itemAktif || audio.ended || gagalTotal) return;
-        const sisa = itemAktif.mulai + itemAktif.durMs - kini;
-        if (sisa <= 0 || sisa > WAKTU_SIAP) return;
-        const y = itemBerikut();
-        if (!y || y.kunci === kunciSiap) return;
-        const alamat = alamatPutar(y);
-        if (alamat.indexOf('/api/siap?') !== 0) return;
-        kunciSiap = y.kunci;
+    const WAKTU_SIAP = 120 * 1000;   // kualitas asli: mulai menyiapkan 2 menit sebelum lagu berganti
+    const sudahSiap = {};
+    function kirimHangat(y, alamat) {
+        if (!y || !alamat) return;
+        if (alamat.indexOf('/api/siap?') !== 0 && alamat.indexOf('/api/kualitas?') !== 0) return;
+        const tanda = y.kunci + '|' + alamat;
+        if (sudahSiap[tanda]) return;
+        if (Object.keys(sudahSiap).length > 80) { for (const k in sudahSiap) delete sudahSiap[k]; }
+        sudahSiap[tanda] = true;
         // jeda acak 0-8 detik supaya ratusan pendengar tidak menyiapkan bersamaan
         setTimeout(() => { fetch(alamat + '&hangat=1', { cache: 'no-store' }).catch(() => {}); }, Math.random() * 8000);
     }
+    function hangatkan(kini) {
+        if (!itemAktif || audio.ended || gagalTotal) return;
+        const y1 = itemBerikut();
+        if (!y1) return;
+        const sisa = itemAktif.mulai + itemAktif.durMs - kini;
+        // kualitas asli untuk lagu berikutnya: 2 menit sebelum ganti
+        if (sisa > 0 && sisa <= WAKTU_SIAP) kirimHangat(y1, alamatAsli(y1));
+        // kualitas hemat: minta dibuat untuk 2 item ke depan (butuh waktu +- 1 sampai 3 menit)
+        if (kualitasKini() !== 'asli') {
+            kirimHangat(y1, alamatPutar(y1));
+            const y2 = RadioJadwal.hitung(opsiJadwal(), y1.mulai + y1.durMs + 50);
+            if (y2) kirimHangat(y2, alamatPutar(y2));
+        }
+    }
+
 
 
     // Seberapa jauh (ms) pendengar ini tertinggal dari siaran
