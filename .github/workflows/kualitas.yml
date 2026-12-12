@@ -1,0 +1,72 @@
+name: Siapkan kualitas audio radio
+
+on:
+  workflow_dispatch:
+    inputs:
+      kunci:
+        description: 'Kunci penyimpanan KV (dikirim otomatis oleh situs)'
+        required: true
+      sumber:
+        description: 'Alamat file lagu asli'
+        required: true
+      q:
+        description: 'sedang atau hemat'
+        required: true
+
+concurrency:
+  group: kualitas-${{ github.event.inputs.kunci }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  buat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Unduh, kecilkan, lalu simpan ke Cloudflare KV
+        env:
+          KUNCI: ${{ github.event.inputs.kunci }}
+          SUMBER: ${{ github.event.inputs.sumber }}
+          Q: ${{ github.event.inputs.q }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_KV_NAMESPACE_ID: ${{ secrets.CF_KV_NAMESPACE_ID }}
+        run: |
+          set -euo pipefail
+
+          # 1) Pemeriksaan keamanan (masukan hanya boleh berbentuk yang kita kirim sendiri)
+          RE='^kual:(lagu|jeda):[A-Za-z0-9_-]{1,64}:(sedang|hemat):[0-9a-f]{12}$'
+          [[ "$KUNCI" =~ $RE ]] || { echo "Kunci tidak sah"; exit 1; }
+          case "$SUMBER" in https://*) ;; *) echo "Sumber tidak sah"; exit 1;; esac
+          case "$Q" in
+            sedang) ARGS="-ac 2 -ar 44100 -b:a 64k" ;;
+            hemat)  ARGS="-ac 1 -ar 22050 -b:a 32k" ;;
+            *) echo "Kualitas tidak sah"; exit 1 ;;
+          esac
+
+          KUNCI_URL=$(python3 -c "import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=''))" "$KUNCI")
+          API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/storage/kv/namespaces/$CF_KV_NAMESPACE_ID/values/$KUNCI_URL"
+
+          # 2) Sudah ada? Selesai (tidak perlu kerja dua kali)
+          KODE=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $CF_API_TOKEN" "$API")
+          if [ "$KODE" = "200" ]; then echo "Sudah ada, selesai."; exit 0; fi
+
+          # 3) Unduh lagu asli
+          curl -fL --max-time 150 --retry 2 -A "Mozilla/5.0" -o sumber.bin "$SUMBER"
+          [ "$(stat -c %s sumber.bin)" -le 62914560 ] || { echo "File asli terlalu besar"; exit 1; }
+
+          # 4) Kecilkan dengan ffmpeg
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -hide_banner -loglevel error -y -i sumber.bin -vn -map_metadata -1 $ARGS -c:a libmp3lame hasil.mp3
+          UKURAN=$(stat -c %s hasil.mp3)
+          [ "$UKURAN" -gt 1024 ] && [ "$UKURAN" -le 24000000 ] || { echo "Hasil tidak sesuai ($UKURAN byte)"; exit 1; }
+
+          # 5) Simpan ke Cloudflare KV (hilang otomatis setelah 40 menit)
+          curl -fsS -X PUT "$API?expiration_ttl=2400" \
+            -H "Authorization: Bearer $CF_API_TOKEN" \
+            --form-string "metadata={\"mime\":\"audio/mpeg\",\"size\":$UKURAN}" \
+            -F "value=@hasil.mp3"
+          echo "Selesai: $UKURAN byte"
