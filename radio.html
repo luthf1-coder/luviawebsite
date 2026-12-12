@@ -294,26 +294,37 @@
     function adaLagu() { return !!RadioJadwal.hitung(opsiJadwal(), jamServer()); }
     // Siaran masih berjalan: aktif, atau sedang menuntaskan lagu terakhir + closing
     function siaranJalan(c) { return c.aktif === true || !!(c.tutup && jamServer() < c.tutup.selesai); }
+    
+    const BATAS_TELAT = 2 * 60 * 1000;   // boleh tertinggal dari siaran paling lama 2 menit
+    let itemAktif = null;                // item yang BENAR-BENAR sedang dimainkan di HP ini
+    let gagalTotal = false, harusRefresh = false, tombolRefresh = null;
+    let posisiCek = -1, waktuGerak = 0;
+    let posisiDengar = -1, posisiMuat = null, waktuMuat = 0;
+
     function closingBelumHabis() {
         const t = cfg && cfg.aktif !== true && cfg.tutup;
-        return !!t && kunciAktif.indexOf('closing') === 0 && !audio.paused && !audio.ended && jamServer() < t.selesai + 8000;
+        if (!t || !ingin || !itemAktif || !kunciAktif || jamServer() > t.selesai + BATAS_TELAT) return false;
+        if (timerCoba || (!audio.ended && !gagalTotal)) return true;   // masih ada yang dimainkan
+        return !!itemBerikut();
     }
 
     function bersihkanTimer() { clearTimeout(timerCoba); timerCoba = null; }
 
-    // Memuat item jadwal dan langsung loncat ke detik yang sedang berlangsung
-    function muatItem(x) {
+    // posisi = null: baru bergabung (loncat ke detik siaran). posisi = angka: mulai dari detik itu
+    function muatItem(x, posisi) {
         const url = x.jenis === 'lagu' ? alamatLagu(x.item) : x.item.url;
         kunciAktif = x.kunci + '|' + url;
+        itemAktif = x; gagalTotal = false; posisiCek = -1; waktuGerak = Date.now();
+        posisiDengar = -1; posisiMuat = posisi; waktuMuat = jamServer();
         lagu = x.jenis === 'lagu' ? { title: x.item.title, artist: x.item.artist, cover: x.item.cover, link: x.item.link, source: x.item.sumber } : null;
         gambarLagu();
         ket(x.jenis === 'lagu' ? 'Menghubungkan ke siaran...' : 'Siaran berlanjut sebentar lagi...');
-        const aturAwal = () => {
-            audio.removeEventListener('loadedmetadata', aturAwal);
-            const t = (jamServer() - x.mulai) / 1000;
-            if (t > (x.jenis === 'closing' ? 5 : 0.5) && isFinite(audio.duration) && t < audio.duration - 0.2) { try { audio.currentTime = t; } catch (e) {} }
+        audio.onloadedmetadata = () => {
+            audio.onloadedmetadata = null;
+            const t = posisi === null ? (jamServer() - x.mulai) / 1000 : posisi;
+            const minimal = posisi === null && x.jenis === 'closing' ? 5 : 0.5;
+            if (t > minimal && isFinite(audio.duration) && t < audio.duration - 0.2) { try { audio.currentTime = t; } catch (e) {} }
         };
-        audio.addEventListener('loadedmetadata', aturAwal);
         audio.src = url;
         const p = audio.play();
         if (p) p.catch(err => {
@@ -323,35 +334,69 @@
         });
     }
     function gagalMuat() {
-        if (!ingin) return;
+        if (!ingin || !itemAktif || timerCoba || gagalTotal) return;
         if (gagalKunci === kunciAktif) gagalJumlah++; else { gagalKunci = kunciAktif; gagalJumlah = 1; }
         ket(gagalJumlah >= 3 ? 'Lagu ini tidak bisa dimuat. Menunggu lagu berikutnya...' : 'Koneksi bermasalah. Mencoba lagi...');
-        if (gagalJumlah >= 3) return;          // berhenti mencoba sampai item jadwal berganti
-        clearTimeout(timerCoba);
-        timerCoba = setTimeout(() => { timerCoba = null; kunciAktif = ''; sinkron(); }, 2500 * gagalJumlah);
+        if (gagalJumlah >= 3) { gagalTotal = true; return; }
+        // Lanjutkan dari detik terakhir, bukan loncat
+        const posisi = posisiDengar > 0 ? posisiDengar : posisiMuat;
+        timerCoba = setTimeout(() => { timerCoba = null; if (ingin) muatItem(itemAktif, posisi); }, 2500 * gagalJumlah);
+    }
+
+    // Item yang urutannya tepat sesudah item yang baru selesai (tidak ada yang dilewati)
+    function itemBerikut() {
+        return RadioJadwal.hitung(opsiJadwal(), itemAktif.mulai + itemAktif.durMs + 50);
+    }
+
+    // Seberapa jauh (ms) pendengar ini tertinggal dari siaran
+    function hitungTelat(kini) {
+        if (audio.ended || gagalTotal) return kini - (itemAktif.mulai + itemAktif.durMs);
+        if (posisiDengar >= 0) return kini - itemAktif.mulai - posisiDengar * 1000;
+        if (posisiMuat === null) return kini - waktuMuat;          // baru bergabung, masih memuat
+        return kini - itemAktif.mulai - posisiMuat * 1000;
+    }
+
+    function mintaRefresh() {
+        harusRefresh = true;
+        jeda();
+        ket('Koneksi tertinggal lebih dari 2 menit. Muat ulang (refresh) halaman.');
+        if (tombolRefresh) return;
+        tombolRefresh = document.createElement('button');
+        tombolRefresh.type = 'button';
+        tombolRefresh.textContent = 'Kamu tertinggal lebih dari 2 menit. Ketuk untuk muat ulang halaman';
+        tombolRefresh.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;width:min(86%,320px);padding:14px 18px;border:0;border-radius:14px;cursor:pointer;color:#fff;font-weight:700;line-height:1.5;background:linear-gradient(45deg,#8c52ff,#ff914d)';
+        tombolRefresh.addEventListener('click', e => { e.stopPropagation(); location.reload(); });
+        $('rd-stage').appendChild(tombolRefresh);
     }
 
     // Dipanggil tiap detik, saat lagu selesai, dan saat data berubah
     function sinkron() {
         if (!online) return;
         if (!offsetSiap) { if (ingin) ket('Menyinkronkan jam siaran...'); return; }
-        const x = RadioJadwal.hitung(opsiJadwal(), jamServer());
-        if (!x) { if (!closingBelumHabis()) terapkan(); return; }
-        // Biarkan ujung lagu terakhir selesai dulu sebelum pindah ke closing
-        if (x.jenis === 'closing' && kunciAktif.indexOf('closing') !== 0 && !audio.paused && !audio.ended && audio.duration - audio.currentTime < 4) return;
-        const kunci = x.kunci + '|' + (x.jenis === 'lagu' ? alamatLagu(x.item) : x.item.url);
-        if (x.jenis === 'lagu' && kunciRiwayat !== x.kunci) { kunciRiwayat = x.kunci; gambarRiwayat(); }
+        const kini = jamServer();
+        const x = RadioJadwal.hitung(opsiJadwal(), kini);
+        if (x && x.jenis === 'lagu' && kunciRiwayat !== x.kunci) { kunciRiwayat = x.kunci; gambarRiwayat(); }
+        if (!x && !closingBelumHabis()) { terapkan(); return; }
         if (!ingin) return;
-        if (kunci !== kunciAktif) {
-            if (gagalKunci === kunci && gagalJumlah >= 3) return;
-            muatItem(x);
+        if (harusRefresh) { mintaRefresh(); return; }
+
+        // Baru menekan putar: ikut posisi siaran saat ini
+        if (!kunciAktif || !itemAktif) { if (x) muatItem(x, null); return; }
+
+        if (!audio.ended && !audio.seeking && audio.readyState >= 2 && audio.currentTime > 0) posisiDengar = audio.currentTime;
+        if (hitungTelat(kini) > BATAS_TELAT) { mintaRefresh(); return; }
+        if (timerCoba) return;
+
+        // Masih berbunyi atau masih memuat: JANGAN dipotong
+        if (!audio.ended && !gagalTotal) {
+            if (audio.currentTime !== posisiCek) { posisiCek = audio.currentTime; waktuGerak = Date.now(); }
+            else if (Date.now() - waktuGerak > 30000) { waktuGerak = Date.now(); gagalMuat(); }   // macet 30 detik
             return;
         }
-        // Susul kalau terlalu jauh dari siaran (sinyal putus-putus, HP tertidur, dll.)
-        const harus = (jamServer() - x.mulai) / 1000;
-        if (x.jenis !== 'closing' && !audio.paused && !audio.seeking && audio.readyState >= 3 && Math.abs(audio.currentTime - harus) > 3 && harus < (audio.duration || 0) - 0.5) {
-            try { audio.currentTime = harus; } catch (e) {}
-        }
+
+        if (kini < itemAktif.mulai + itemAktif.durMs - 1500) return;   // belum waktunya lagu berikutnya
+        const y = itemBerikut() || x;
+        if (y) muatItem(y, 0);                 // lagu berikutnya mulai dari detik 0
     }
     setInterval(sinkron, 1000);
     // Hitung mundur saat admin sedang menyiapkan siaran
