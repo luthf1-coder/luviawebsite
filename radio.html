@@ -572,7 +572,7 @@
 
         const info = await siapkanPengirimAsync(kolomNama.ambil());
         if (!info.ok) { alert(info.pesan); return; }
-        if (Date.now() - terakhirKirim < 1500) return;       // anti-spam
+        if (!info.isAdmin && Date.now() - terakhirKirim < 1500) return;       // anti-spam (admin bebas)
         terakhirKirim = Date.now();
         if (!info.isAdmin) kolomNama.segarkan();
 
