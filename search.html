@@ -8,6 +8,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PENCARIAN - LUVIA STUDIO</title>
     <link rel="stylesheet" href="style.css" />
+    <style>
+        /* banner paralaks menggantikan kolom cari besar */
+        .page-search .sx { padding-top: 0; }
+        .page-search #sr-judul { margin-top: 0; }
+        .page-search #sr-judul, .page-search #sr-ringkas { text-shadow: 0 2px 16px rgba(10,9,16,.9), 0 0 3px rgba(10,9,16,.6); }
+    </style>
     <link rel="icon" type="image/png" data-img="logoBulat">
 
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -19,11 +25,13 @@
     <div id="sidebar-container"></div>
 
     <!-- BANNER (sama seperti videos.html / posts.html) -->
+    <!-- BANNER PARALAKS (sama seperti videos.html / posts.html) -->
+    <div class="hero-banner-full">
+        <div class="hero-banner-bg" data-img="banner"></div>
+    </div>
+
+    <section class="kanal-lapis page-stream-container">
     <main class="sx">
-        <form class="sx-form" action="search.html" method="get" role="search">
-            <input type="search" name="q" id="sx-input" placeholder="Cari video atau postingan" aria-label="Kata kunci" autocomplete="off">
-            <button type="submit">Cari</button>
-        </form>
         <h2 id="sr-judul">Pencarian</h2>
         <p id="sr-ringkas"></p>
 
@@ -63,7 +71,8 @@
                 <p class="sr-kosong" id="sr-post-kosong" hidden></p>
             </section>
         </div>
-    </main>
+   </main>
+    </section>
 
     <footer>
         <div class="container footer-container">
@@ -137,7 +146,6 @@
                    '<p class="sr-post-cap">' + esc(x.p.caption || 'Tanpa keterangan') + '</p></a>';
         }
 
-        $('sx-input').value = q;
         $('sx-tab').addEventListener('click', e => {
             const b = e.target.closest('button');
             if (!b) return;
