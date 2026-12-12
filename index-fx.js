@@ -56,6 +56,21 @@
             });
         }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
     }
+
+    // tahan animasi scroll sampai skeleton loading selesai
+    var antreAmati = [];
+    function amati(el) {
+        if (window.LUVIA_SIAP === false) antreAmati.push(el);
+        else io.observe(el);
+    }
+    window.addEventListener('luviasiap', function () {
+        setTimeout(function () {
+            for (var i = 0; i < antreAmati.length; i++) io.observe(antreAmati[i]);
+            antreAmati = [];
+        }, 80);
+    });
+
+   
     function tandaiScroll() {
         if (!io) return;
         DAFTAR.forEach(function (d) {
@@ -67,7 +82,7 @@
                 el.setAttribute('data-dir', d[1]);
                 el.style.setProperty('--fx-d', (i % 6) * 80 + 'ms');
                 el.classList.add('fx-reveal');
-                io.observe(el);
+               amati(el);
             }
         });
     }
