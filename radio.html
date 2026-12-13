@@ -485,7 +485,7 @@
         if (!offsetSiap) { if (ingin) ket('Menyinkronkan jam siaran...'); return; }
         const kini = jamServer();
         const x = RadioJadwal.hitung(opsiJadwal(), kini);
-        if (x && x.jenis === 'lagu' && kunciRiwayat !== x.kunci) { kunciRiwayat = x.kunci; gambarRiwayat(); }
+        if (x && kunciRiwayat !== x.kunci) { kunciRiwayat = x.kunci; gambarRiwayat(); }
         if (!x && !closingBelumHabis()) { terapkan(); return; }
         if (!ingin) return;
         if (harusRefresh) { mintaRefresh(); return; }
