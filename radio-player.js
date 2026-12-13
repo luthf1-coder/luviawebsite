@@ -195,6 +195,7 @@
             const b = e.target.closest('.yt-opsi');
             if (!b) return;
             try { localStorage.setItem(KUNCI_KUAL, b.dataset.q); } catch (err) {}
+                        window.dispatchEvent(new Event('kualitas-ganti'));
             tandaiKual();
             bukaMenu(false);
         });
