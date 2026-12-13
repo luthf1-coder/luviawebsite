@@ -119,11 +119,12 @@ async function layani(context) {
     if (hangat) {
         let ada = false;
         try {
-            const cek = await env.RADIO_KV.getWithMetadata(kunci, 'stream');
+            const cek = await env.RADIO_KV.getWithMetadata(kunci, { type: 'stream', cacheTtl: 30 });
             if (cek && cek.value) { ada = true; try { cek.value.cancel(); } catch (e) {} }
         } catch (e) { /* anggap belum ada */ }
         if (!ada) context.waitUntil(kirimKerja(env, kunci, data.sumber, q));
         return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+                if (url.searchParams.get('cek') === '1') return teks(JSON.stringify({ siap: ada }), 200);
     }
 
     const cache = (typeof caches !== 'undefined') ? caches.default : null;
@@ -140,7 +141,7 @@ async function layani(context) {
     }
 
     let hasil = null;
-    try { hasil = await env.RADIO_KV.getWithMetadata(kunci, 'arrayBuffer'); } catch (e) { hasil = null; }
+    try { hasil = await env.RADIO_KV.getWithMetadata(kunci, { type: 'arrayBuffer', cacheTtl: 30 }); } catch (e) { hasil = null; }
     if (!hasil || !hasil.value) {
         context.waitUntil(kirimKerja(env, kunci, data.sumber, q));   // belum siap: minta dibuat untuk berikutnya
         return pindah(asli);                                          // sementara pakai kualitas asli
