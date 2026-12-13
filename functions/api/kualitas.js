@@ -123,8 +123,8 @@ async function layani(context) {
             if (cek && cek.value) { ada = true; try { cek.value.cancel(); } catch (e) {} }
         } catch (e) { /* anggap belum ada */ }
         if (!ada) context.waitUntil(kirimKerja(env, kunci, data.sumber, q));
+        if (url.searchParams.get('cek') === '1') return teks(JSON.stringify({ siap: ada }), 200);
         return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
-                if (url.searchParams.get('cek') === '1') return teks(JSON.stringify({ siap: ada }), 200);
     }
 
     const cache = (typeof caches !== 'undefined') ? caches.default : null;
