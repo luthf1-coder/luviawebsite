@@ -364,6 +364,7 @@
             if (t > minimal && isFinite(audio.duration) && t < audio.duration - 0.2) { try { audio.currentTime = t; } catch (e) {} }
         };
         audio.src = url;
+        pantauKualitas(x, false);
         const p = audio.play();
         if (p) p.catch(err => {
             if (!ingin || (err && err.name === 'AbortError')) return;
@@ -381,11 +382,45 @@
         timerCoba = setTimeout(() => { timerCoba = null; if (ingin) muatItem(itemAktif, posisi); }, 2500 * gagalJumlah);
     }
 
-    // Ganti kualitas: muat ulang lagu yang sedang diputar, lanjut dari detik yang sama
-    window.addEventListener('kualitas-ganti', () => {
-        if (!ingin || !itemAktif) return;
+       // Ganti kualitas: lagu tetap berbunyi sampai versi baru siap, lalu pindah otomatis (tanpa refresh tab)
+    let timerKual = null, nomorKual = 0;
+    function muatDiDetikIni() {
         const posisi = (audio.readyState >= 2 && audio.currentTime > 0) ? audio.currentTime : null;
+        bersihkanTimer();
+        audio.addEventListener('playing', () => ket('Kualitas suara sudah diganti.'), { once: true });
         muatItem(itemAktif, posisi);
+    }
+    // dariKlik = true: pendengar baru memilih kualitas. false: lagu baru saja dimuat
+    function pantauKualitas(x, dariKlik) {
+        clearTimeout(timerKual);
+        const nomor = ++nomorKual;
+        const alamat = alamatPutar(x);
+        if (alamat.indexOf('/api/kualitas?') !== 0) return;
+        let percobaan = 0;
+        const masihPerlu = () => nomor === nomorKual && ingin && itemAktif === x;
+        const cek = async () => {
+            if (!masihPerlu()) return;
+            let siap = false;
+            try {
+                const r = await fetch(alamat + '&hangat=1&cek=1', { cache: 'no-store' });
+                if (r.status === 200) siap = (await r.json()).siap === true;
+            } catch (e) { /* coba lagi nanti */ }
+            if (!masihPerlu()) return;
+            percobaan++;
+            if (siap) {
+                if (dariKlik || percobaan > 1) muatDiDetikIni();
+                return;
+            }
+            if (percobaan === 1) ket('Kualitas sedang disiapkan, lagu tetap diputar...');
+            if (percobaan < 24) timerKual = setTimeout(cek, 10000);   // paling lama sekitar 4 menit
+        };
+        cek();
+    }
+    window.addEventListener('kualitas-ganti', () => {
+        clearTimeout(timerKual); nomorKual++;
+        if (!ingin || !itemAktif) return;
+        if (kualitasKini() === 'asli') muatDiDetikIni();
+        else pantauKualitas(itemAktif, true);
     });
     
     // Item yang urutannya tepat sesudah item yang baru selesai (tidak ada yang dilewati)
