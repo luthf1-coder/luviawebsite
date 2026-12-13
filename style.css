@@ -4649,14 +4649,9 @@ html.kp-kunci { overflow: hidden; }
     .page-radio .yt-player .yt-opsi small { font-size: .65rem; }
 }
 
-/* ===== BARU 3: Penanda siaran aktif di header beranda ===== */
-.onair { position: absolute; top: 10px; left: 0; right: 0; z-index: 6; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 0 10px; pointer-events: none; }
-.onair-pil { pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px; font-size: .78rem; color: #fff; text-decoration: none; white-space: nowrap; background: rgba(14,10,26,0.72); border: 1px solid rgba(255,255,255,0.2); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 18px rgba(255,45,85,0.35); }
-.onair-pil[hidden] { display: none; }
-.onair-pil b { letter-spacing: .5px; color: #ff6b85; }
-.onair-pil i { width: 8px; height: 8px; border-radius: 50%; background: #ff2d55; animation: onairDenyut 1.6s ease-out infinite; }
-.onair-pil[data-onair="radio"] { box-shadow: 0 0 18px rgba(140,82,255,0.45); }
-.onair-pil[data-onair="radio"] b { color: #c3a4ff; }
-.onair-pil[data-onair="radio"] i { background: #8c52ff; }
-@keyframes onairDenyut { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.55); } 100% { box-shadow: 0 0 0 8px rgba(255,255,255,0); } }
-@media (max-width: 480px) { .onair { top: 8px; gap: 6px; } .onair-pil { font-size: .7rem; padding: 6px 10px; } }
+/* ===== BARU 3: Slide "sedang siaran" di hero slider ===== */
+.siaran-label { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; margin-bottom: 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; letter-spacing: 1.2px; color: #fff; background: #e11d48; box-shadow: 0 0 18px rgba(255,45,85,0.6); }
+.siaran-label i { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: siaranKedip 1.4s ease-in-out infinite; }
+.slide-siaran[data-siaran="radio"] .siaran-label { background: #7c3aed; box-shadow: 0 0 18px rgba(140,82,255,0.7); }
+@keyframes siaranKedip { 50% { opacity: .25; } }
+@media (max-width: 768px) { .siaran-label { font-size: .58rem; padding: 3px 9px; margin-bottom: 4px; } }
