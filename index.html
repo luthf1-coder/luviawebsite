@@ -376,32 +376,83 @@ pasangKendaliSlider('home-trending-slider');
     </script>
     <script src="index-fx.js"></script>
     <script>
-// ===== BARU: penanda siaran aktif di header beranda =====
+// ===== BARU: slide "sedang siaran" di hero slider =====
 (function () {
-    const hero = document.getElementById('hero-carousel');
-    if (!hero) return;
-    const kotak = document.createElement('div');
-    kotak.className = 'onair';
-    kotak.innerHTML =
-        '<a href="livestream.html" class="onair-pil" data-onair="live" hidden><i></i><b>LIVE</b><span>Streaming ›</span></a>' +
-        '<a href="radio.html" class="onair-pil" data-onair="radio" hidden><i></i><b>ON AIR</b><span>Radio ›</span></a>';
-    hero.appendChild(kotak);
-
-    // Radio: mengikuti status kartu radio yang sudah ada di beranda
-    const pil = kotak.querySelector('[data-onair="radio"]');
+    const inner = document.getElementById('carousel-inner');
+    const titik = document.getElementById('carousel-indicators');
+    if (!inner || !titik) return;
+    let liveAktif = false;
     const badge = document.querySelector('.lvx-radio .radio-badge');
-    if (badge) {
-        const cekRadio = () => { pil.hidden = !badge.classList.contains('badge-live'); };
-        new MutationObserver(cekRadio).observe(badge, { attributes: true, attributeFilter: ['class'] });
-        cekRadio();
+    const fotoRadio = document.querySelector('.lvx-radio img');
+    const radioAktif = () => !!badge && badge.classList.contains('badge-live');
+
+    const DATA = {
+        live: { link: 'livestream.html', label: 'LIVE', judul: 'LIVE STREAMING LUVIA STUDIO TV', ket: 'Siaran langsung sedang berlangsung', tombol: 'Tonton Live',
+                gambar: () => encodeURI(IMG.liveCard) },
+        radio: { link: 'radio.html', label: 'ON AIR', judul: 'LUVIA MUSIC STATION', ket: 'Radio sedang siaran sekarang', tombol: 'Dengarkan',
+                 gambar: () => (fotoRadio && fotoRadio.getAttribute('src')) || encodeURI(IMG.radioCard) }
+    };
+
+    function buatSlide(jenis) {
+        const d = DATA[jenis], el = document.createElement('div');
+        el.className = 'carousel-item slide-siaran';
+        el.dataset.siaran = jenis;
+        el.innerHTML =
+            '<div class="carousel-bg"></div>' +
+            '<div class="carousel-overlay">' +
+                '<div class="siaran-label"><i></i>' + d.label + '</div>' +
+                '<h2 class="carousel-title">' + d.judul + '</h2>' +
+                '<div class="carousel-meta">' + d.ket + '</div>' +
+                '<div class="carousel-actions"><a href="' + d.link + '" class="btn-watch-hero">▶ ' + d.tombol + '</a></div>' +
+            '</div>';
+        return el;
     }
 
-    // Live streaming Kick: dicek tiap 60 detik
+    function susun() {
+        // tunggu slider video selesai dibuat
+        if (!inner.querySelector('.carousel-item:not(.slide-siaran)')) return;
+        const mau = [];
+        if (liveAktif) mau.push('live');
+        if (radioAktif()) mau.push('radio');
+        const lama = Array.from(inner.querySelectorAll('.slide-siaran'));
+        const berubah = mau.join() !== lama.map(el => el.dataset.siaran).join();
+
+        if (berubah) {
+            lama.forEach(el => el.remove());
+            const depan = inner.firstChild;
+            mau.forEach(j => inner.insertBefore(buatSlide(j), depan));
+        }
+        // gambar slide (foto radio bisa diganti dari admin)
+        inner.querySelectorAll('.slide-siaran').forEach(el => {
+            const url = 'url("' + DATA[el.dataset.siaran].gambar() + '")';
+            const bg = el.querySelector('.carousel-bg');
+            if (bg.style.backgroundImage !== url) bg.style.backgroundImage = url;
+        });
+        if (!berubah) return;
+
+        totalSlides = inner.querySelectorAll('.carousel-item').length;
+        titik.innerHTML = '';
+        for (let i = 0; i < totalSlides; i++) {
+            const t = document.createElement('div');
+            t.className = 'dot';
+            t.onclick = () => goToSlide(i);
+            titik.appendChild(t);
+        }
+        currentSlide = 0;      // siaran aktif langsung ditampilkan paling depan
+        updateCarousel();
+        resetInterval();
+    }
+
+    new MutationObserver(susun).observe(inner, { childList: true });
+    if (badge) new MutationObserver(susun).observe(badge, { attributes: true, attributeFilter: ['class'] });
+    if (fotoRadio) new MutationObserver(susun).observe(fotoRadio, { attributes: true, attributeFilter: ['src'] });
+
     async function cekLive() {
         if (typeof ambilStatusKick !== 'function') return;
         const st = await ambilStatusKick();
-        if (st.ok) kotak.querySelector('[data-onair="live"]').hidden = !st.live;
+        if (st.ok) { liveAktif = st.live; susun(); }
     }
+    susun();
     cekLive();
     setInterval(cekLive, 60000);
 })();
