@@ -4652,6 +4652,6 @@ html.kp-kunci { overflow: hidden; }
 /* ===== BARU 3: Slide "sedang siaran" di hero slider ===== */
 .siaran-label { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; margin-bottom: 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; letter-spacing: 1.2px; color: #fff; background: #e11d48; box-shadow: 0 0 18px rgba(255,45,85,0.6); }
 .siaran-label i { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: siaranKedip 1.4s ease-in-out infinite; }
-.slide-siaran[data-siaran="radio"] .siaran-label { background: #7c3aed; box-shadow: 0 0 18px rgba(140,82,255,0.7); }
+.slide-siaran[data-siaran="radio"] .siaran-label { background: #ee1a1a; box-shadow: 0 0 18px rgb(245, 153, 110); }
 @keyframes siaranKedip { 50% { opacity: .25; } }
 @media (max-width: 768px) { .siaran-label { font-size: .58rem; padding: 3px 9px; margin-bottom: 4px; } }
