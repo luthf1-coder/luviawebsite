@@ -139,7 +139,7 @@
     new MutationObserver(() => {
         const teks = ket.textContent;
         stage.classList.toggle('is-loading', sedangPutar() && /^(Memuat|Menghubungkan|Menyinkronkan|Koneksi)/.test(teks));
-        const penting = /^(Koneksi|Ketuk|Lagu ini|Status siaran)/.test(teks);
+                const penting = /^(Koneksi|Ketuk|Lagu ini|Status siaran|Kualitas)/.test(teks);
         clearTimeout(timerToast);
         toast.textContent = penting ? teks : '';
         toast.classList.toggle('tampil', penting);
