@@ -324,3 +324,19 @@
     const judulLagu = document.getElementById('rd-now-judul');
     new MutationObserver(gambarBar).observe(judulLagu, { childList: true });
 })();
+
+
+// ===== BARU: tombol X pada kartu judul (layar penuh) =====
+(function () {
+    'use strict';
+    const stage = document.getElementById('rd-stage'), tutup = document.getElementById('yt-tutup'), penuh = document.getElementById('yt-full');
+    if (!stage || !tutup || !penuh) return;
+    // ketuk kartu/X tidak boleh ikut menjeda radio atau keluar layar penuh
+    const kartu = tutup.closest('.yt-kartu');
+    ['click', 'dblclick'].forEach(n => kartu.addEventListener(n, e => e.stopPropagation()));
+    tutup.addEventListener('click', () => stage.classList.add('judul-ditutup'));
+    // keluar layar penuh = kartu judul muncul lagi pada layar penuh berikutnya
+    new MutationObserver(() => {
+        if (!penuh.classList.contains('aktif')) stage.classList.remove('judul-ditutup');
+    }).observe(penuh, { attributes: true, attributeFilter: ['class'] });
+})();
