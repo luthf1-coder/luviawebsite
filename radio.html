@@ -39,7 +39,7 @@
                             <button type="button" class="yt-opsi" role="menuitemradio" data-q="asli"><span>Asli</span><small>Terbaik</small></button>
                             <button type="button" class="yt-opsi" role="menuitemradio" data-q="sedang"><span>Sedang</span><small>64 kbps</small></button>
                             <button type="button" class="yt-opsi" role="menuitemradio" data-q="hemat"><span>Hemat data</span><small>32 kbps</small></button>
-                            <p class="yt-menu-cat">Berlaku mulai lagu berikutnya. Pilih Hemat data jika koneksi internetmu lambat.</p>
+                            <p class="yt-menu-cat">Pilihan resolusi yg tersedia, Pilih Hemat data jika koneksi internetmu lambat.</p>
                         </div>
 
                         <div class="yt-row">
@@ -381,6 +381,13 @@
         timerCoba = setTimeout(() => { timerCoba = null; if (ingin) muatItem(itemAktif, posisi); }, 2500 * gagalJumlah);
     }
 
+    // Ganti kualitas: muat ulang lagu yang sedang diputar, lanjut dari detik yang sama
+    window.addEventListener('kualitas-ganti', () => {
+        if (!ingin || !itemAktif) return;
+        const posisi = (audio.readyState >= 2 && audio.currentTime > 0) ? audio.currentTime : null;
+        muatItem(itemAktif, posisi);
+    });
+    
     // Item yang urutannya tepat sesudah item yang baru selesai (tidak ada yang dilewati)
     function itemBerikut() {
         return RadioJadwal.hitung(opsiJadwal(), itemAktif.mulai + itemAktif.durMs + 50);
