@@ -4617,3 +4617,46 @@ html.kp-kunci { overflow: hidden; }
 .page-radio .yt-player .yt-opsi.terpilih { background: linear-gradient(45deg, rgba(140,82,255,0.45), rgba(255,145,77,0.35)); }
 .page-radio .yt-menu-cat { padding: 6px 10px 4px; font-size: .7rem; line-height: 1.4; color: rgba(255,255,255,0.55); }
 .page-radio .yt-player.menu-buka .yt-bar { opacity: 1; transform: none; pointer-events: auto; }
+
+
+/* ===== BARU 1: Kartu judul tetap tampil saat layar penuh + tombol X ===== */
+.page-radio .yt-atas { background: none; padding: calc(14px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-right, 0px)) 0 calc(14px + env(safe-area-inset-left, 0px)); }
+.page-radio .yt-kartu { display: inline-flex; align-items: center; gap: 12px; max-width: min(100%, 460px); padding: 9px 9px 9px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18); border-left: 3px solid #ff914d; background: rgba(14,10,26,0.68); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 8px 24px rgba(0,0,0,0.35); pointer-events: auto; transition: background .3s, opacity .3s; }
+.page-radio .yt-kartu-teks { min-width: 0; text-align: left; }
+.page-radio .yt-atas .yt-kartu strong { font-size: 1rem; }
+.page-radio .yt-atas .yt-kartu span { font-size: .82rem; margin-top: 2px; }
+.page-radio .yt-player .yt-tutup { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; line-height: 1; background: rgba(255,255,255,0.12); }
+.page-radio .yt-player .yt-tutup:hover { background: rgba(255,255,255,0.28); }
+/* kontrol bawah sembunyi: kartu judul TETAP ada, hanya sedikit lebih transparan */
+.page-radio .yt-player:fullscreen.sembunyi .yt-atas { opacity: 1; transform: none; }
+.page-radio .yt-player.yt-penuh.sembunyi .yt-atas { opacity: 1; transform: none; }
+.page-radio .yt-player.sembunyi .yt-kartu { opacity: .78; background: rgba(14,10,26,0.45); }
+.page-radio .yt-player.sembunyi .yt-tutup { cursor: pointer; }
+/* setelah X ditekan */
+.page-radio .yt-player.judul-ditutup .yt-atas { opacity: 0 !important; visibility: hidden !important; }
+.page-radio .yt-player.judul-ditutup .yt-kartu { pointer-events: none; }
+@media (max-width: 600px) {
+    .page-radio .yt-kartu { max-width: min(100%, 300px); gap: 8px; padding: 7px 7px 7px 11px; }
+    .page-radio .yt-atas .yt-kartu strong { font-size: .85rem; }
+    .page-radio .yt-atas .yt-kartu span { font-size: .74rem; }
+}
+
+/* ===== BARU 2: Menu kualitas suara tidak terpotong di HP ===== */
+@container (max-width: 480px) {
+    .page-radio .yt-menu { left: 8px; right: 8px; width: auto; flex-direction: row; gap: 6px; padding: 6px; border-radius: 14px; }
+    .page-radio .yt-menu-judul, .page-radio .yt-menu-cat { display: none; }
+    .page-radio .yt-player .yt-opsi { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 4px; text-align: center; font-size: .76rem; line-height: 1.25; border: 1px solid rgba(255,255,255,0.14); }
+    .page-radio .yt-player .yt-opsi small { font-size: .65rem; }
+}
+
+/* ===== BARU 3: Penanda siaran aktif di header beranda ===== */
+.onair { position: absolute; top: 10px; left: 0; right: 0; z-index: 6; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 0 10px; pointer-events: none; }
+.onair-pil { pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px; font-size: .78rem; color: #fff; text-decoration: none; white-space: nowrap; background: rgba(14,10,26,0.72); border: 1px solid rgba(255,255,255,0.2); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 18px rgba(255,45,85,0.35); }
+.onair-pil[hidden] { display: none; }
+.onair-pil b { letter-spacing: .5px; color: #ff6b85; }
+.onair-pil i { width: 8px; height: 8px; border-radius: 50%; background: #ff2d55; animation: onairDenyut 1.6s ease-out infinite; }
+.onair-pil[data-onair="radio"] { box-shadow: 0 0 18px rgba(140,82,255,0.45); }
+.onair-pil[data-onair="radio"] b { color: #c3a4ff; }
+.onair-pil[data-onair="radio"] i { background: #8c52ff; }
+@keyframes onairDenyut { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.55); } 100% { box-shadow: 0 0 0 8px rgba(255,255,255,0); } }
+@media (max-width: 480px) { .onair { top: 8px; gap: 6px; } .onair-pil { font-size: .7rem; padding: 6px 10px; } }
