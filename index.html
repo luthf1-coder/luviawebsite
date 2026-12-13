@@ -375,5 +375,36 @@ pasangKendaliSlider('home-trending-slider');
         
     </script>
     <script src="index-fx.js"></script>
+    <script>
+// ===== BARU: penanda siaran aktif di header beranda =====
+(function () {
+    const hero = document.getElementById('hero-carousel');
+    if (!hero) return;
+    const kotak = document.createElement('div');
+    kotak.className = 'onair';
+    kotak.innerHTML =
+        '<a href="livestream.html" class="onair-pil" data-onair="live" hidden><i></i><b>LIVE</b><span>Streaming ›</span></a>' +
+        '<a href="radio.html" class="onair-pil" data-onair="radio" hidden><i></i><b>ON AIR</b><span>Radio ›</span></a>';
+    hero.appendChild(kotak);
+
+    // Radio: mengikuti status kartu radio yang sudah ada di beranda
+    const pil = kotak.querySelector('[data-onair="radio"]');
+    const badge = document.querySelector('.lvx-radio .radio-badge');
+    if (badge) {
+        const cekRadio = () => { pil.hidden = !badge.classList.contains('badge-live'); };
+        new MutationObserver(cekRadio).observe(badge, { attributes: true, attributeFilter: ['class'] });
+        cekRadio();
+    }
+
+    // Live streaming Kick: dicek tiap 60 detik
+    async function cekLive() {
+        if (typeof ambilStatusKick !== 'function') return;
+        const st = await ambilStatusKick();
+        if (st.ok) kotak.querySelector('[data-onair="live"]').hidden = !st.live;
+    }
+    cekLive();
+    setInterval(cekLive, 60000);
+})();
+</script>
 </body>
 </html>
