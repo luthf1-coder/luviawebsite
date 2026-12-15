@@ -11,7 +11,7 @@
 
     // ---------- PENGATURAN (boleh diubah) ----------
     const HITUNG_MUNDUR = 20;                    // detik sebelum siaran dimulai
-    const PARALEL = 3;                           // berapa lagu dicek bersamaan
+    const PARALEL = 20;                           // berapa lagu dicek bersamaan
     const CEK_ULANG_AKTIF = 5 * 60 * 1000;       // saat siaran: lagu berikutnya dicek ulang tiap 5 menit
     const CEK_ULANG_RUSAK = 3 * 60 * 1000;       // lagu rusak dicoba lagi tiap 3 menit (pulih otomatis)
 
@@ -50,11 +50,7 @@
     window.luviaTandaiRusak = tandai;            // dipakai juga oleh admin-station-status.js
 
     async function bisaDiputar(url) {
-        for (let coba = 0; coba < 2; coba++) {
-            try { await ukurDurasi(url); return true; }
-            catch (e) { if (!coba) await new Promise(r => setTimeout(r, 1500)); }
-        }
-        return false;
+        return !(await window.cekDiServer(url));
     }
 
     // ================= CEK SEBELUM SIARAN =================
