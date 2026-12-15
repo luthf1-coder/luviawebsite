@@ -126,7 +126,21 @@
 
     // ---------- CEK LEWAT SERVER (dikumpulkan jadi satu kiriman) ----------
     var tunggu = [], timerKirim = null;
-    window.cekDiServer = function (url) {
+    var MODE = 'server';
+    try { if (localStorage.getItem('luvia_mode_cek') === 'hp') MODE = 'hp'; } catch (e) {}
+    var antreHp = Promise.resolve();
+    function cekDiHp(url) {
+        var hasil = antreHp.then(function () {
+            return window.ukurDurasi(url)
+                .catch(function () { return window.ukurDurasi(url); })
+                .then(function () { return ''; }, function (e) { return e.message; });
+        });
+        antreHp = hasil;
+        return hasil;
+    }
+    window.cekDiServer = function (url) { return MODE === 'hp' ? cekDiHp(url) : keServer(url); };
+
+    function keServer(url) {
         return new Promise(function (ok, gagal) {
             tunggu.push({ url: url, ok: ok, gagal: gagal });
             clearTimeout(timerKirim);
@@ -283,6 +297,12 @@
             semuaItem().forEach(masukAntrean);
         });
         p.appendChild(bAll);
+         p.appendChild(window.tombolJeda(MODE === 'hp' ? '📱 Mode: Kuota HP (ketuk untuk ganti)' : '☁️ Mode: Server (ketuk untuk ganti)', 'Ganti cara mengecek lagu', 'btn-edit', function () {
+            var baru = MODE === 'hp' ? 'server' : 'hp';
+            if (baru === 'hp' && !confirm('Mode Kuota HP bisa menyedot banyak kuota. Lanjutkan?')) return;
+            try { localStorage.setItem('luvia_mode_cek', baru); } catch (e) { alert('Browser tidak bisa menyimpan pilihan mode.'); return; }
+            location.reload();
+        }));
 
         if (!masalah.length) {
             var ok = el('div', '', n.cek ? 'Masih memeriksa, tunggu sebentar...' : '🎉 Semua lagu dan audio jeda aktif. Tidak ada tugas.');
