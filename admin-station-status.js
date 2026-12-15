@@ -18,7 +18,7 @@
     var ULANG_AKTIF_MS = 15 * 60 * 1000;   // lagu yang sudah aktif dicek ulang tiap 15 menit
     var ULANG_GAGAL_MS = 2 * 60 * 1000;    // lagu yang tidak aktif dicek ulang tiap 2 menit
     var BATAS_LAMBAT_MS = 8000;            // dimuat lebih dari 8 detik = ditandai "lambat"
-    var PARALEL = 2;                       // berapa lagu dicek bersamaan
+    var PARALEL = 20;                       // berapa lagu dicek bersamaan
 
     var wajib = ['drvDaftar', 'daftarJeda', 'ukurDurasi', 'drvRef', 'jedaRef', 'tombolJeda', 'gambarDrv', 'gambarJeda'];
     for (var w0 = 0; w0 < wajib.length; w0++) {
@@ -124,22 +124,44 @@
         return 'Link tidak bisa dimuat sebagai audio (link mati, diblokir, atau bukan link langsung ke file audio).';
     }
 
+    // ---------- CEK LEWAT SERVER (dikumpulkan jadi satu kiriman) ----------
+    var tunggu = [], timerKirim = null;
+    window.cekDiServer = function (url) {
+        return new Promise(function (ok, gagal) {
+            tunggu.push({ url: url, ok: ok, gagal: gagal });
+            clearTimeout(timerKirim);
+            timerKirim = setTimeout(kirim, 300);
+        });
+    };
+    async function kirim() {
+        var grup = tunggu.splice(0, 20);
+        if (tunggu.length) timerKirim = setTimeout(kirim, 300);
+        try {
+            var token = await firebase.auth().currentUser.getIdToken();
+            var r = await fetch('/api/cek-lagu', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+                body: JSON.stringify({ daftar: grup.map(function (g) { return g.url; }) })
+            });
+            if (!r.ok) throw new Error('server menjawab kode ' + r.status);
+            var d = await r.json();
+            grup.forEach(function (g, i) { g.ok(d.hasil[i]); });
+        } catch (e) { grup.forEach(function (g) { g.gagal(e); }); }
+    }
+
     async function periksa(item) {
         var s = { url: item.url, state: 'cek', alasan: '', lambat: false, durUkur: 0, waktu: Date.now() };
         STATUS[item.kunci] = s;
-        var hasil = null;
+        var alasan = 'Alamat audio tidak sah (cek link atau ID file-nya).', serverOk = true;
         if (item.url) {
-            for (var coba = 0; coba < 2 && !hasil; coba++) {
-                var mulai = Date.now();
-                try { hasil = { dur: await window.ukurDurasi(item.url), ms: Date.now() - mulai }; }
-                catch (e) { if (coba === 0) await tidur(2500); }
-            }
+            try { alasan = await window.cekDiServer(item.url); }
+            catch (e) { serverOk = false; alasan = 'Pengecekan gagal: ' + e.message; }
         }
-        if (STATUS[item.kunci] !== s) return;          // data berubah selama pemeriksaan: hasil lama dibuang
+        if (STATUS[item.kunci] !== s) return;
         s.waktu = Date.now();
-        if (hasil) { s.state = 'ok'; s.lambat = hasil.ms > BATAS_LAMBAT_MS; s.durUkur = hasil.dur; }
-        else { s.state = 'gagal'; s.alasan = await alasanGagal(item); if (STATUS[item.kunci] !== s) return; }
-        if (window.luviaTandaiRusak) window.luviaTandaiRusak(item, s.state === 'gagal');
+        s.state = alasan ? 'gagal' : 'ok';
+        s.alasan = alasan;
+        if (serverOk && window.luviaTandaiRusak) window.luviaTandaiRusak(item, s.state === 'gagal');
         ubahTampilan();
     }
 
