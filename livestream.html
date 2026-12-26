@@ -38,9 +38,6 @@
 
             <div class="wp-meta">
                 <span class="wp-chip wp-chip-views" id="live-viewers-count-text">👁️ Memuat status siaran...</span>
-                <a href="https://kick.com/luthfi1234321" id="btn-live-asli" class="wp-chip" target="_blank" rel="noopener" style="display:none;">Buka di Kick ❯</a>
-                <a href="#" id="btn-live-hls" class="wp-chip wp-chip-genre" target="_blank" rel="noopener" style="display:none;">▶ Tonton lewat tautan langsung</a>
-                <div id="live-debug" style="display:none; width:100%; font-size:.78rem; color:#ffb27d; word-break:break-word;"></div>
             </div>
 
             <div class="wp-desc">
@@ -330,120 +327,74 @@ el.dataset.admin = c.isAdmin ? '1' : '';
         return isNaN(t) ? 0 : t;
     }
 
-    // ---------- PEMUTAR LIVE: HLS (Plyr + hls.js), cadangan iframe Kick ----------
+   // ---------- PEMUTAR LIVE: Kick / Odysee / Sumber Bebas ----------
     let hlsLive = null;
+    let takTampil = false;      // layar "status belum terdeteksi" sedang dipakai?
+    let playerKunci = '';       // penanda siaran yang sedang diputar
 
     function bersihkanPlayerLive() {
         try { if (window.playerLive) window.playerLive.destroy(); } catch (e) {}
         window.playerLive = null;
         try { if (hlsLive) hlsLive.destroy(); } catch (e) {}
         hlsLive = null;
+        playerKunci = '';
     }
 
-    let srcLiveTerakhir = '';
-    let infoGalatLive = '';
-
-    function tampilTautanLive(tampil) {
-        const a = document.getElementById('btn-live-asli');
-        if (a) a.style.display = tampil ? 'inline-flex' : 'none';
-        const b = document.getElementById('btn-live-hls');
-        if (b) {
-            if (tampil && srcLiveTerakhir) { b.href = srcLiveTerakhir; b.style.display = 'inline-flex'; }
-            else b.style.display = 'none';
-        }
-        const d = document.getElementById('live-debug');
-        if (d) {
-            if (tampil && infoGalatLive) { d.textContent = 'Info teknis: ' + infoGalatLive; d.style.display = 'block'; }
-            else d.style.display = 'none';
-        }
+    function pasangIframeBebas(src) {
+        playerWrapper.innerHTML = '<iframe allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen style="position:absolute; top:0; left:0; width:100%; height:100%; border:none;"></iframe>';
+        playerWrapper.querySelector('iframe').src = src;
     }
 
-    // Pemutar video HLS dicoba tanpa mengirim Referer (tautan yang dibuka langsung juga tanpa Referer)
-    function setTanpaReferrer() {
-        if (document.getElementById('meta-referrer-live')) return;
-        const m = document.createElement('meta');
-        m.id = 'meta-referrer-live'; m.name = 'referrer'; m.content = 'no-referrer';
-        document.head.appendChild(m);
-    }
-
-    function pasangIframeKick() {
-        bersihkanPlayerLive();
-        // referrerpolicy eksplisit: iframe Kick tetap memakai pengaturan normal
-        playerWrapper.innerHTML = `<iframe src="https://player.kick.com/${kickUsername}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen="true" scrolling="no" style="position:absolute; top:0; left:0; width:100%; height:100%; border:none;"></iframe>`;
-        tampilTautanLive(true);
-    }
-
-    function pasangPlayerLive(src) {
-        bersihkanPlayerLive();
-        infoGalatLive = '';
-        const valid = /^https:\/\/[^\s"'<>]+$/i.test(src || '') && /\.m3u8(\?|$)/i.test(src || '');
-        srcLiveTerakhir = valid ? src : '';
-        if (!valid) { infoGalatLive = 'alamat video HLS tidak diterima dari server'; pasangIframeKick(); return; }
-        setTanpaReferrer();
-
+    function pasangDirect(src) {
         playerWrapper.innerHTML = '<div class="live-hls-box"><video id="live-video" playsinline></video></div>';
         const v = document.getElementById('live-video');
-        let beres = false;
-        let batas = null;
-        const alasan = [];
-
-        const gagal = () => {
-            if (beres) return;
-            beres = true; clearTimeout(batas);
-            infoGalatLive = alasan.join(' | ');
-            pasangIframeKick();
-        };
-        const sukses = () => {
-            if (beres) return;
-            beres = true; clearTimeout(batas);
-            tampilTautanLive(false);
-            window.playerLive = new Plyr(v, {
-                controls: ['play-large', 'play', 'mute', 'volume', 'pip', 'fullscreen'],
-                settings: [], clickToPlay: true
-            });
-        };
-        const mulaiPutar = () => {
-            v.muted = false;
+        window.playerLive = new Plyr(v, {
+            controls: ['play-large', 'play', 'mute', 'volume', 'pip', 'fullscreen'],
+            settings: [], clickToPlay: true
+        });
+        const putar = () => {
             const p = v.play();
             if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(() => {}); });
         };
-
-        // Cadangan: hls.js (hanya berhasil jika server video mengizinkan domain ini)
-        const pakaiHlsJs = () => {
-            if (!(window.Hls && Hls.isSupported())) { alasan.push('hls.js tidak tersedia'); gagal(); return; }
-            hlsLive = new Hls({ lowLatencyMode: true, enableWorker: true, manifestLoadingMaxRetry: 1 });
-            hlsLive.on(Hls.Events.MANIFEST_PARSED, () => { sukses(); mulaiPutar(); });
+        if (/\.m3u8(\?|$)/i.test(src) && window.Hls && Hls.isSupported()) {
+            hlsLive = new Hls({ enableWorker: true });
+            hlsLive.on(Hls.Events.MANIFEST_PARSED, putar);
             hlsLive.on(Hls.Events.ERROR, (e, d) => {
                 if (!d.fatal) return;
-                if (!beres) { alasan.push('hls.js: ' + d.details + (d.response ? ' (' + d.response.code + ')' : '')); gagal(); return; }
-                if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hlsLive.startLoad();
-                else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hlsLive.recoverMediaError();
-                else pasangIframeKick();
+                if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hlsLive.recoverMediaError();
+                else setTimeout(() => { if (hlsLive) hlsLive.loadSource(src); }, 5000);
             });
             hlsLive.loadSource(src);
             hlsLive.attachMedia(v);
-        };
-
-        batas = setTimeout(() => { alasan.push('waktu habis 12 detik'); gagal(); }, 12000);
-
-        // Selalu coba pemutar bawaan browser dulu (tidak terkena aturan CORS); gagal baru hls.js
-        v.addEventListener('loadedmetadata', () => { sukses(); mulaiPutar(); }, { once: true });
-        v.addEventListener('error', () => {
-            if (beres) return;
-            alasan.push('bawaan browser: kode ' + (v.error ? v.error.code : '?'));
-            v.removeAttribute('src'); v.load();
-            pakaiHlsJs();
-        }, { once: true });
-        v.src = src;
+        } else {
+            v.addEventListener('loadedmetadata', putar, { once: true });
+            v.src = src;
+        }
     }
-    
-    let takTampil = false;   // layar "status belum terdeteksi" sedang dipakai?
 
-    function tampilkanStatusTakTerdeteksi() {
+    function pasangPlayerSumber(st) {
+        const alamat = st.embed || st.direct || '';
+        const kunci = st.sumber + '|' + alamat;
+        if (kunci === playerKunci) return;          // siaran sama, jangan diulang
+        bersihkanPlayerLive();
+        if (st.sumber === 'kick') pasangPlayerKick();
+        else if (!/^https:\/\/[^\s"'<>]+$/i.test(alamat)) return;
+        else if (st.embed) pasangIframeBebas(alamat);
+        else pasangDirect(alamat);
+        playerKunci = kunci;
+    }
+
+    function tampilkanStatusTakTerdeteksi(sumber) {
         takTampil = true;
         offTampil = false; offKunci = '';
-        pasangIframeKick();
-        if (viewersText) viewersText.innerHTML = `⚠️ <span style="color:#ffb27d;">Status siaran belum terdeteksi</span> • <a href="https://kick.com/${kickUsername}" target="_blank" rel="noopener" style="color:#ff914d; font-weight:bold;">Buka di Kick</a><br><small style="color:#bbb;">Jika video tidak muncul, jaringan/DNS-mu mungkin memblokir Kick. Coba ganti DNS ke Google atau Cloudflare, atau pakai data seluler.</small>`;
+        bersihkanPlayerLive();
+        if (sumber === 'kick') {
+            buatIframeKick();
+            if (viewersText) viewersText.innerHTML = `⚠️ <span style="color:#ffb27d;">Status siaran belum terdeteksi</span><br><small style="color:#bbb;">Jika video tidak muncul, pakai Google Chrome dan aktifkan DNS Publik Google (dns.google).</small>`;
+        } else {
+            tampilkanFotoOffline();
+            if (viewersText) viewersText.innerHTML = `⚠️ <span style="color:#ffb27d;">Status siaran belum terdeteksi, mencoba lagi...</span>`;
+        }
         setStatusChat(false);
     }
 
@@ -451,34 +402,34 @@ el.dataset.admin = c.isAdmin ? '1' : '';
         const st = await ambilStatusKick();
         if (!st.ok) {
             // Gagal mengecek BUKAN berarti offline: jangan ubah tampilan yang sudah ada
-            if (statusTerakhir === null && !takTampil) tampilkanStatusTakTerdeteksi();
+            if (statusTerakhir === null && !takTampil) tampilkanStatusTakTerdeteksi(st.sumber);
             return;
         }
         takTampil = false;
-        let live = st.live, viewers = st.viewers, mulai = 0;
-        if (live) {
+        let mulai = 0;
+        if (st.live) {
             mulai = parseUTC(st.mulai);
             if (mulai > Date.now()) mulai = 0;
-        }
-
-        if (live) {
-            if (statusTerakhir !== true) {
-                offTampil = false; offKunci = '';
-                pasangPlayerLive(st.playback);
-            } else if (st.playback && /\.m3u8(\?|$)/i.test(st.playback)) {
-                srcLiveTerakhir = st.playback;      // token baru untuk tombol "tautan langsung"
-                const b = document.getElementById('btn-live-hls');
-                if (b && b.style.display !== 'none') b.href = srcLiveTerakhir;
-            }
+            offTampil = false; offKunci = '';
+            pasangPlayerSumber(st);
             setStatusChat(true);
-            if (viewersText) viewersText.innerHTML = `🔴 <span style="color:#ff4d4d; font-weight:bold;">LIVE</span> • ${icon(IKON.dilihat)} ${viewers} Penonton Saat Ini`;
+            const jumlah = st.viewers === null ? '' : ` • ${icon(IKON.dilihat)} ${Number(st.viewers) || 0} Penonton Saat Ini`;
+            if (viewersText) viewersText.innerHTML = `🔴 <span style="color:#ff4d4d; font-weight:bold;">LIVE</span>${jumlah}`;
             nyalakanChat(mulai || FALLBACK_MULAI);
         } else {
             if (statusTerakhir !== false) renderOfflineState();
             matikanChat();
         }
-        statusTerakhir = live;
+        statusTerakhir = st.live;
     }
+
+    // Admin mengganti sumber/status → halaman penonton ikut berubah sendiri
+    firebase.database().ref('site_settings/live_source').on('value', () => {
+        lupakanStatusLive();
+        statusTerakhir = null;
+        takTampil = false;
+        setTimeout(cekStatusKick, 100);
+    });
 
     // ---------- LAYAR OFFLINE: FOTO ATAU VIDEO (diatur dari tab Offline di admin) ----------
     let offSet = { mode: 'thumbnail', videoUrl: '', videoName: '', muted: true };
@@ -500,7 +451,6 @@ el.dataset.admin = c.isAdmin ? '1' : '';
 
     function renderOfflineState() {
         bersihkanPlayerLive();
-        tampilTautanLive(false);
         offTampil = true;
         if (viewersText) viewersText.innerHTML = `⚪ <span style="color:#bbb;">OFFLINE</span>`;
         setStatusChat(false);
