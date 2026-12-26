@@ -766,24 +766,63 @@ function ambilJsonKick(url, ms) {
         .catch(e => { clearTimeout(t); throw e; });
 }
 
-// Mengembalikan Promise<{ ok, live, viewers, mulai, playback }>
+// ---------- SUMBER LIVE YANG DIPILIH ADMIN ----------
+let _sumberCache = null;
+let _sumberWaktu = 0;
+
+function ambilSumberLive() {
+    if (_sumberCache && Date.now() - _sumberWaktu < 15000) return _sumberCache;
+    _sumberWaktu = Date.now();
+    const bawaan = { mode: 'kick' };
+    _sumberCache = Promise.race([
+        firebase.database().ref('site_settings/live_source').once('value').then(s => Object.assign({}, bawaan, s.val() || {})),
+        new Promise(r => setTimeout(() => r(bawaan), 5000))
+    ]).catch(() => bawaan);
+    return _sumberCache;
+}
+
+function lupakanStatusLive() { _sumberCache = null; _kickStatusCache = null; }
+
+// Mengembalikan Promise<{ ok, live, viewers, mulai, sumber, embed, direct }>
 // ok:false artinya status TIDAK BISA dicek (bukan berarti offline)
 function ambilStatusKick() {
     const sekarang = Date.now();
     if (_kickStatusCache && sekarang - _kickStatusWaktu < 15000) return _kickStatusCache;
     _kickStatusWaktu = sekarang;
     _kickStatusCache = (async () => {
+        const s = await ambilSumberLive();
+        const gagal = { ok: false, live: false, viewers: 0, mulai: '', sumber: s.mode };
+
+        if (s.mode === 'bebas') {
+            const url = s.bebasUrl || '';
+            const live = s.bebasLive === true && !!url;
+            return {
+                ok: true, sumber: 'bebas', live: live, viewers: null,
+                mulai: live && s.bebasMulai ? new Date(s.bebasMulai).toISOString() : '',
+                embed: s.bebasJenis === 'embed' ? url : '',
+                direct: s.bebasJenis === 'embed' ? '' : url
+            };
+        }
+
+        if (s.mode === 'odysee') {
+            try {
+                const d = await ambilJsonKick('/api/odysee-status?channel=' + encodeURIComponent(s.odysee || ''), 10000);
+                if (d && d.ok) return { ok: true, sumber: 'odysee', live: !!d.live, viewers: d.viewers || 0, mulai: d.mulai || '', embed: d.embed || '' };
+            } catch (e) {}
+            return gagal;
+        }
+
         try {
             const d = await ambilJsonKick('/api/kick-status', 8000);
-            if (d && d.ok) return { ok: true, live: !!d.live, viewers: d.viewers || 0, mulai: d.mulai || '', playback: d.playback || '' };
+            if (d && d.ok) return { ok: true, sumber: 'kick', live: !!d.live, viewers: d.viewers || 0, mulai: d.mulai || '' };
         } catch (e) {}
         try {
             const d = await ambilJsonKick('https://kick.com/api/v2/channels/' + KICK_USERNAME_WEB, 8000);
             const ls = d && d.livestream;
             const live = !!(ls && ls.is_live !== false);
-            return { ok: true, live: live, viewers: live ? (ls.viewer_count || 0) : 0, mulai: live ? (ls.created_at || ls.start_time || '') : '', playback: live ? (d.playback_url || (ls && ls.playback_url) || '') : '' };
+            return { ok: true, sumber: 'kick', live: live, viewers: live ? (ls.viewer_count || 0) : 0, mulai: live ? (ls.created_at || ls.start_time || '') : '' };
         } catch (e) {}
-        return { ok: false, live: false, viewers: 0, mulai: '', playback: '' };
+        return gagal;
     })();
     return _kickStatusCache;
 }
@@ -797,7 +836,7 @@ async function updateKickBadgeStatus(badgeId) {
         badge.innerText = "📡 CEK STATUS";
         badge.className = "badge-offline";
     } else if (st.live) {
-        badge.innerText = `🔴 SEDANG LIVE (${st.viewers} Penonton)`;
+        badge.innerText = st.viewers === null ? '🔴 SEDANG LIVE' : `🔴 SEDANG LIVE (${st.viewers} Penonton)`;
         badge.className = "badge-live";
     } else {
         badge.innerText = "⚪ OFFLINE";
@@ -1398,6 +1437,45 @@ function tampilkanAntrean(antrean) {
     document.body.appendChild(bangunPopup(p, () => setTimeout(() => tampilkanAntrean(antrean), 350)));
 }
 
+// ---------- Pop-up panduan DNS (hanya saat sumber live = Kick) ----------
+function popupDnsKick() {
+    const merek = (navigator.userAgentData && navigator.userAgentData.brands) || null;
+    const pakaiChrome = merek
+        ? merek.some(b => b.brand === 'Google Chrome')
+        : /CriOS|Chrome\//.test(navigator.userAgent) && !/Edg|OPR|SamsungBrowser|; wv\)/.test(navigator.userAgent);
+    return {
+        id: 'dns_kick', versi: 1, posisi: 'tengah',
+        judul: '📢 Wajib dibaca sebelum menonton Live',
+        isi: (pakaiChrome ? '' : '⚠️ Kamu sedang TIDAK memakai Google Chrome. Buka website ini di Chrome.\n\n') +
+`Siaran live memakai pemutar Kick. Supaya bisa tampil, WAJIB pakai browser Google Chrome dan DNS Publik Google.
+
+📱 HP ANDROID
+1. Buka Pengaturan HP.
+2. Pilih Jaringan & Internet (atau Koneksi).
+3. Cari "DNS Pribadi" (Private DNS).
+4. Pilih "Nama host penyedia DNS pribadi".
+5. Ketik: dns.google
+6. Tekan Simpan.
+
+🌐 DI CHROME (ANDROID / LAPTOP)
+1. Tekan titik tiga (⋮) di kanan atas.
+2. Pilih Setelan.
+3. Pilih Privasi dan keamanan (di laptop, lanjut pilih Keamanan).
+4. Aktifkan "Gunakan DNS aman".
+5. Pilih "Google (Public DNS)".
+
+🍎 IPHONE / IPAD
+1. Buka Pengaturan, lalu Wi-Fi.
+2. Tekan ikon (i) di Wi-Fi yang tersambung.
+3. Pilih Konfigurasi DNS, lalu Manual.
+4. Hapus server lama, tambah 8.8.8.8 dan 8.8.4.4.
+5. Tekan Simpan.
+
+✅ Selesai? Tutup Chrome, buka lagi, lalu muat ulang halaman.`,
+        tombol: [{ teks: 'Saya Mengerti', link: '' }]
+    };
+}
+
 async function jalankanPopup() {
     if (HALAMAN_ADMIN || typeof firebase === 'undefined' || !firebase.apps.length) return;
     let daftar = [];
@@ -1405,9 +1483,14 @@ async function jalankanPopup() {
         const snap = await firebase.database().ref('popups').once('value');
         const d = snap.val() || {};
         daftar = Object.keys(d).map(k => Object.assign({ id: k }, d[k]));
-    } catch (e) { return; }
+    } catch (e) {}
     daftar = daftar.filter(p => p.aktif !== false && layakTampil(p)).sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
     const antrean = daftar.filter(p => p.posisi !== 'bawah').concat(daftar.filter(p => p.posisi === 'bawah'));
+    const sumber = await ambilSumberLive();
+    if (sumber.mode === 'kick') {
+        const dns = popupDnsKick();
+        if (layakTampil(dns)) antrean.unshift(dns);
+    }
     await luviaTunggu();
     tampilkanAntrean(antrean);
 }
