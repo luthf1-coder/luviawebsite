@@ -57,7 +57,7 @@
             <button class="tab-btn" onclick="switchTab('tab-postingan', this)">📸 Tambah Postingan</button>
             <button class="tab-btn" onclick="switchTab('tab-offline', this); muatOfflineVideo();">📡 Livestream Offline</button>
             <button class="tab-btn" onclick="switchTab('tab-radio', this); muatRadioAdmin();">📻 Station</button>
-            <button class="tab-btn" onclick="switchTab('tab-platform-live', this); muatPlatformLive();">📡 Bot Backup Live</button>
+            <button class="tab-btn" onclick="switchTab('tab-platform-live', this); muatPlatformLive();">📡 Sumber & Bot Live</button>
             <button class="tab-btn" onclick="switchTab('tab-popup', this); muatDaftarPopup();">📢 Pop-up</button>
             <button class="tab-btn" onclick="switchTab('tab-rating', this); muatRating();">⭐ Rating & Ulasan</button>
             <button class="tab-btn" onclick="switchTab('tab-tentang', this); muatEditorTentang();">📄 Tentang Kami</button>
@@ -288,8 +288,38 @@
 </div>
         
 <div id="tab-platform-live" class="panel">
+    <h3 style="margin-top:0;">📺 Sumber Player Live</h3>
+    <div class="admin-form-group">
+        <label>Player yang ditampilkan di website</label>
+        <select id="src-mode" onchange="ubahTampilanSumber()" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px; box-sizing:border-box; font-family:inherit;">
+            <option value="kick">1) Kick.com</option>
+            <option value="odysee">2) Odysee</option>
+            <option value="bebas">3) Sumber bebas (player website)</option>
+        </select>
+    </div>
+    <div id="src-kotak-odysee" class="admin-form-group">
+        <label>Link / nama kanal Odysee (cukup diisi sekali)</label>
+        <input type="text" id="src-odysee" placeholder="https://odysee.com/@namakanal:a" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px; box-sizing:border-box; font-family:inherit;">
+    </div>
+    <div id="src-kotak-bebas" class="admin-form-group">
+        <label>Jenis sumber</label>
+        <select id="src-jenis" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px; box-sizing:border-box; font-family:inherit;">
+            <option value="direct">Direct (link .m3u8 atau .mp4)</option>
+            <option value="embed">Embed (link embed atau kode iframe)</option>
+        </select>
+        <label>Link / kode</label>
+        <textarea id="src-url" rows="3" placeholder="https://..." style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px; box-sizing:border-box; font-family:inherit;"></textarea>
+        <label>Status siaran</label>
+        <select id="src-live" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px; box-sizing:border-box; font-family:inherit;">
+            <option value="off">⚪ OFFLINE</option>
+            <option value="on">🔴 LIVE</option>
+        </select>
+    </div>
+    <button class="btn-submit-comment" onclick="simpanSumberLive()">💾 Simpan Sumber Player</button>
+    <p id="src-status" style="color:#bbb; font-size:13px; margin-top:10px;"></p>
+    <hr style="border:0; border-top:1px solid #333; margin:20px 0;">
     <h3 style="margin-top:0;">📡 Bot Backup Live Streaming</h3>
-    <p style="color:#bbb; font-size:13px;">Player live di website tetap Kick. Pilihan ini hanya menentukan bot mana yang membuat kartu video setelah live selesai.</p>
+    <p style="color:#bbb; font-size:13px;">Pilihan ini hanya menentukan bot mana yang membuat kartu video setelah live selesai.</p>
     <div class="admin-form-group">
         <label>Bot yang aktif</label>
         <select id="select-live-platform" style="width:100%; padding:12px; margin-bottom:15px; background:#2a2a2a; border:1px solid #444; color:white; border-radius:6px;">
@@ -2335,7 +2365,54 @@ function bukaAnalitikPost(id, captionSnippet) {
     });
 }
 
+let _sumberAdmin = {};
+
+function ubahTampilanSumber() {
+    const m = document.getElementById('src-mode').value;
+    document.getElementById('src-kotak-odysee').style.display = m === 'odysee' ? 'block' : 'none';
+    document.getElementById('src-kotak-bebas').style.display = m === 'bebas' ? 'block' : 'none';
+}
+
+function muatSumberLive() {
+    firebase.database().ref('site_settings/live_source').once('value').then(snap => {
+        const s = _sumberAdmin = snap.val() || { mode: 'kick' };
+        document.getElementById('src-mode').value = s.mode || 'kick';
+        document.getElementById('src-odysee').value = s.odysee || '';
+        document.getElementById('src-jenis').value = s.bebasJenis || 'direct';
+        document.getElementById('src-url').value = s.bebasUrl || '';
+        document.getElementById('src-live').value = s.bebasLive ? 'on' : 'off';
+        ubahTampilanSumber();
+        const nama = { kick: 'Kick.com', odysee: 'Odysee', bebas: 'Sumber bebas' };
+        document.getElementById('src-status').innerText = 'Player aktif saat ini: ' + nama[s.mode || 'kick'];
+    });
+}
+
+function simpanSumberLive() {
+    const mode = document.getElementById('src-mode').value;
+    let odysee = document.getElementById('src-odysee').value.trim();
+    const jenis = document.getElementById('src-jenis').value;
+    let url = document.getElementById('src-url').value.trim();
+    const live = document.getElementById('src-live').value === 'on';
+
+    // Ambil "@nama:x" saja dari link Odysee
+    const m = odysee.match(/@[^\/\s?#]+/);
+    if (m) odysee = decodeURIComponent(m[0]);
+    // Kalau yang ditempel kode <iframe>, ambil isi src-nya
+    const f = url.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);
+    if (f) url = f[1].replace(/&amp;/g, '&');
+
+    if (mode === 'odysee' && !/^(@|[a-f0-9]{40}$)/i.test(odysee)) return alert('Isi link kanal Odysee dulu. Contoh: https://odysee.com/@namakanal:a');
+    if (mode === 'bebas' && !/^https:\/\/[^\s"'<>]+$/i.test(url)) return alert('Link sumber bebas harus diawali https://');
+
+    const mulai = live ? (_sumberAdmin.bebasLive && _sumberAdmin.bebasMulai || Date.now()) : 0;
+    firebase.database().ref('site_settings/live_source').set({
+        mode: mode, odysee: odysee, bebasJenis: jenis, bebasUrl: url, bebasLive: live, bebasMulai: mulai
+    }).then(() => { alert('Sumber player disimpan!'); muatSumberLive(); })
+      .catch(e => alert('Gagal menyimpan: ' + e.message));
+}
+
 function muatPlatformLive() {
+    muatSumberLive();
     firebase.database().ref('site_settings/live_platform').once('value').then(snap => {
         const p = snap.val() || 'kick';
         document.getElementById('select-live-platform').value = p;
