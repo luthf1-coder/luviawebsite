@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": [
+    "/Asset%20Foto/*",
+    "/style.css", "/index-fx.css", "/komentar-fix.css", "/reaksi.css",
+    "/skeleton.js", "/videos-data.js", "/analytics-tracker.js", "/index-fx.js",
+    "/kanal-profil.js", "/reaksi.js", "/radio-jadwal.js", "/radio-player.js",
+    "/playlist-radio.js", "/admin-tambahan.js", "/admin-station-status.js",
+    "/admin-musik-reaksi.js", "/admin-maintenance.js", "/sw.js"
+  ]
+}
