@@ -533,3 +533,14 @@
         huruf.then(cek, cek);
     });
 })();
+
+// MODE PERBAIKAN: keluarkan penonton yang halamannya sudah terlanjur terbuka
+(function () {
+    if (/\/admin(\.html)?$/i.test(location.pathname)) return;
+    setInterval(function () {
+        fetch('https://luvia-studio-tv-default-rtdb.firebaseio.com/settings/maintenance.json', { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { if (d && d.aktif === true) location.reload(); })
+            .catch(function () {});
+    }, 30000);
+})();
